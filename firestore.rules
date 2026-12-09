@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // true while the signed-in user's trial or paid period is running (checked on the server)
+    function isAdmin() {
+      return request.auth != null &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function active() {
+      let a = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return isAdmin() || request.time < a.trialEndsAt ||
+             ('paidUntil' in a && a.paidUntil != null && request.time < a.paidUntil);
+    }
+
+    // Account record: created once at signup. Users can never edit or delete it.
+    // You (or a payment webhook) set `paidUntil` from the Firebase console / Admin SDK.
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'trialEndsAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.trialEndsAt > request.time + duration.value(9, 'd')
+        && request.resource.data.trialEndsAt < request.time + duration.value(11, 'd');
+      // Only admins may change `paidUntil` (nothing else); nobody can delete.
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil']);
+      allow delete: if false;
+    }
+
+    // Admin list: you create these documents by hand in the console. Nobody can write them from the app.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Business data: owner can always read (to back up); owner writes only while active; admins can do both.
+    match /users/{uid}/data/{docId} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if request.auth != null && ((request.auth.uid == uid && active()) || isAdmin());
+    }
+
+    // Payment log: admins only.
+    match /payments/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

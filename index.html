@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transport Manager</title>
+<meta name="claude:search" content="A mobile-friendly transport business manager. Add cars and drivers, book trips with fare, advance and dues, send WhatsApp confirmations to customer and driver, view a car-wise booking calendar (red booked, green available) and see reports. Similar to a taxi or travel agency booking app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14202b;--mu:#64748b;--bd:#dbe2ea;--pr:#0f766e;--prt:#fff;--red:#dc2626;--grn:#16a34a;--redb:#fee2e2;--grnb:#dcfce7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141b;--card:#18212b;--tx:#e8eef4;--mu:#93a3b5;--bd:#2a3644;--pr:#2dd4bf;--prt:#05211e;--redb:#4c1d1d;--grnb:#14391f}}
+:root[data-theme="dark"]{--bg:#0e141b;--card:#18212b;--tx:#e8eef4;--mu:#93a3b5;--bd:#2a3644;--pr:#2dd4bf;--prt:#05211e;--redb:#4c1d1d;--grnb:#14391f}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+header{padding:14px 16px;font-weight:700;font-size:18px}
+main{padding:0 12px 12px;max-width:720px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 2px;font-size:11px;cursor:pointer}
+nav button b{display:block;font-size:19px}
+nav button.on{color:var(--pr);font-weight:700}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 8px;font-size:16px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 2px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--pr);color:var(--prt);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;margin:8px 6px 0 0}
+.btn.s{background:var(--bd);color:var(--tx)}.btn.w{background:#25d366;color:#04210f}.btn.d{background:var(--redb);color:var(--red)}
+.btn.sm{padding:6px 10px;font-size:12px;margin-top:6px}
+.item{border-top:1px solid var(--bd);padding:8px 0}.item:first-child{border:0}
+.mu{color:var(--mu);font-size:13px}.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--grnb);color:var(--grn)}.tag.r{background:var(--redb);color:var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal div{padding:9px 0;border-radius:8px;font-weight:600}
+.cal .h{font-size:11px;color:var(--mu);padding:2px 0;font-weight:400}
+.cal .b{background:var(--redb);color:var(--red);cursor:pointer}.cal .a{background:var(--grnb);color:var(--grn)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{background:var(--bg);border-radius:10px;padding:10px}.stats b{font-size:18px;display:block}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.empty{color:var(--mu);text-align:center;padding:14px}
+textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:12px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:20;text-align:center}
+.inv h2{margin:0}.inv table td{white-space:normal}
+@media print{header,nav,.noprint,.toast{display:none!important}body{background:#fff;color:#000;padding:0}.card{border:0}}
+/* ===== v4 design ===== */
+:root{--bg:#eef2f9;--card:#fff;--tx:#0f1b33;--mu:#5b6b85;--bd:#dfe6f2;--pr:#2563eb;--prt:#fff;--grn:#059669;--grnb:#d1fae5;--red:#e11d48;--redb:#ffe4e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#131c2f;--tx:#e8eefc;--mu:#94a3c0;--bd:#25324d;--pr:#60a5fa;--prt:#06142e;--grn:#34d399;--grnb:#0f3a2c;--red:#fb7185;--redb:#4a1626}}
+body{background:radial-gradient(800px 380px at 100% -60px,rgba(56,189,248,.28),transparent),radial-gradient(650px 380px at -15% 35%,rgba(99,102,241,.2),transparent),var(--bg);background-attachment:fixed;padding-bottom:96px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(37,99,235,.09) 1.2px,transparent 1.5px);background-size:22px 22px}
+header{display:flex;align-items:center;gap:12px;color:#fff;background:linear-gradient(135deg,#0f172a,#1d4ed8 62%,#06b6d4);padding:18px 18px 24px;border-radius:0 0 24px 24px;margin-bottom:14px;box-shadow:0 10px 24px rgba(29,78,216,.25);position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 14px,transparent 14px 28px)}
+header .logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+header .logo svg{width:26px;height:26px}header .bn{font-size:19px;font-weight:800;line-height:1.15}header .sub{font-size:12px;opacity:.8;font-weight:500}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:20px;border:1px solid var(--bd);box-shadow:0 8px 26px rgba(15,27,51,.18);padding:4px;padding-bottom:4px}
+nav button{border-radius:16px;padding:7px 2px;font-weight:600}nav button.on{background:rgba(37,99,235,.13);color:var(--pr)}
+nav svg{width:22px;height:22px;display:block;margin:0 auto 2px}
+.card{border-radius:16px;box-shadow:0 6px 20px rgba(15,27,51,.07)}
+.card h3::before{content:"";display:inline-block;width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--pr),#06b6d4);margin-right:8px;vertical-align:-2px}
+input,select,textarea{border-radius:10px}input:focus,select:focus,textarea:focus{outline:2px solid var(--pr);border-color:transparent}
+.btn{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 4px 10px rgba(37,99,235,.28);border-radius:10px}
+.btn.s{background:var(--bd);color:var(--tx);box-shadow:none}.btn.w{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff}.btn.d{background:var(--redb);color:var(--red);box-shadow:none}
+.stats div{border-radius:14px}.stats b{font-size:20px}
+.stats div:nth-child(1){background:rgba(59,130,246,.16)}.stats div:nth-child(2){background:rgba(16,185,129,.16)}.stats div:nth-child(3){background:rgba(245,158,11,.18)}.stats div:nth-child(4){background:rgba(244,63,94,.14)}
+.cal div{border-radius:10px}.cal .b{background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff}.cal .a{background:var(--grnb);color:var(--grn)}
+th{color:var(--mu);font-weight:600;font-size:12px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header>🚖 Transport Manager</header>
+<main id="m"></main>
+<nav id="nav"></nav>
+<script>
+var D={cars:[],drivers:[],bookings:[]},tab='book',armed='',last=null,calCar='',calMon=new Date().toISOString().slice(0,7),calSel='',rf='',rt='';
+try{var s=localStorage.getItem('tm1');if(s)D=JSON.parse(s)}catch(e){}
+function save(){try{localStorage.setItem('tm1',JSON.stringify(D))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function v(i){return $(i).value.trim()}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function car(id){return D.cars.find(function(c){return c.id==id})}
+function drv(id){return D.drivers.find(function(c){return c.id==id})}
+function drvOfCar(id){return D.drivers.find(function(d){return d.carId==id})}
+function money(n){return '₹'+(Number(n)||0).toLocaleString('en-IN')}
+function wa(m,t){var n=String(m).replace(/\D/g,'');if(n.length==10)n='91'+n;return 'https://wa.me/'+n+'?text='+encodeURIComponent(t)}
+function fd(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+var tabs=[['book','🗓️','Book'],['cal','📅','Calendar'],['cars','🚗','Cars'],['drv','🧑‍✈️','Drivers'],['rep','📊','Reports']];
+function go(t){tab=t;armed='';render()}
+function opts(arr,f,sel){return arr.map(function(x){return '<option value="'+x.id+'"'+(x.id==sel?' selected':'')+'>'+esc(f(x))+'</option>'}).join('')}
+function del(k,id){if(armed==k+id){D[k]=D[k].filter(function(x){return x.id!=id});if(k=='cars')D.drivers.forEach(function(d){if(d.carId==id)d.carId=''});armed='';save()}else armed=k+id;render()}
+function dbtn(k,id){return '<button class="btn d sm" onclick="del(\''+k+'\',\''+id+'\')">'+(armed==k+id?'Tap again to delete':'Delete')+'</button>'}
+
+function addCar(){var r=v('c_reg'),mo=v('c_mod');if(!r||!mo){alert('Enter registration no. and model');return}
+D.cars.push({id:uid(),reg:r.toUpperCase(),model:mo,type:v('c_type'),seats:v('c_seats'),notes:v('c_notes')});save();render()}
+function addDrv(){var n=v('d_name');if(!n||!v('d_mob')){alert('Enter name and mobile');return}
+D.drivers.push({id:uid(),name:n,mob:v('d_mob'),idno:v('d_id'),addr:v('d_addr'),carId:v('d_car')});save();render()}
+function bookingMsgs(b){var c=car(b.carId)||{},d=drvOfCar(b.carId)||drv(b.driverId)||{},due=b.fare-b.adv;
+var cm='Hello '+b.cust+', your booking is confirmed ✅\nCar: '+c.model+' ('+c.reg+')\nDriver: '+(d.name||'-')+' '+(d.mob||'')+'\nPickup: '+fd(b.date)+' '+b.time+'\nFrom: '+b.from+'\nTo: '+b.to+'\nDistance: '+b.km+' km\nFare: '+money(b.fare)+'\nAdvance: '+money(b.adv)+'\nDue: '+money(due)+'\nThank you!';
+var dm='New trip assigned 🚗\nCar: '+c.model+' ('+c.reg+')\nCustomer: '+b.cust+' '+b.mob+'\nPickup: '+fd(b.date)+' '+b.time+'\nFrom: '+b.from+'\nTo: '+b.to+'\nDistance: '+b.km+' km\nCollect from customer: '+money(due);
+return{c:wa(b.mob,cm),d:d.mob?wa(d.mob,dm):'',dn:d.name}}
+function waBtns(b){var m=bookingMsgs(b);return '<a class="btn w sm" target="_blank" rel="noopener" href="'+m.c+'">WhatsApp customer</a>'+(m.d?'<a class="btn w sm" target="_blank" rel="noopener" href="'+m.d+'">WhatsApp driver'+(m.dn?' ('+esc(m.dn)+')':'')+'</a>':'<span class="mu"> No driver assigned to this car</span>')}
+function addBook(){var b={id:uid(),cust:v('b_cust'),mob:v('b_mob'),carId:v('b_car'),date:v('b_date'),time:v('b_time'),from:v('b_from'),to:v('b_to'),km:Number(v('b_km'))||0,fare:Number(v('b_fare'))||0,adv:Number(v('b_adv'))||0,status:'Confirmed'};
+if(!b.cust||!b.mob||!b.carId||!b.date||!b.from||!b.to){alert('Fill customer, mobile, car, date, from and to');return}
+if(D.bookings.some(function(x){return x.carId==b.carId&&x.date==b.date&&x.status!='Cancelled'})&&!window._ok){window._ok=1;alert('This car is already booked on that date. Tap Save booking again to double-book anyway.');return}
+window._ok=0;D.bookings.push(b);save();last=b.id;render();scrollTo(0,0)}
+function paid(id){var b=D.bookings.find(function(x){return x.id==id});b.adv=b.fare;save();render()}
+
+function viewBook(){var h='';
+if(!D.cars.length)h+='<div class="card empty">Add a car first (Cars tab), then book trips here.</div>';
+else{var lb=last&&D.bookings.find(function(x){return x.id==last});
+if(lb)h+='<div class="card"><h3>✅ Booking saved</h3><div class="mu">Send confirmations:</div>'+waBtns(lb)+'</div>';
+h+='<div class="card"><h3>New booking</h3><div class="row"><div><label>Customer name</label><input id="b_cust"></div><div><label>Mobile no.</label><input id="b_mob" type="tel"></div></div>'+
+'<label>Select car</label><select id="b_car">'+opts(D.cars,function(c){return c.model+' – '+c.reg})+'</select>'+
+'<div class="row"><div><label>Pickup date</label><input id="b_date" type="date"></div><div><label>Pickup time</label><input id="b_time" type="time"></div></div>'+
+'<div class="row"><div><label>From</label><input id="b_from"></div><div><label>To</label><input id="b_to"></div></div>'+
+'<div class="row"><div><label>KM</label><input id="b_km" type="number"></div><div><label>Fare (₹)</label><input id="b_fare" type="number"></div></div>'+
+'<label>Advance received (₹)</label><input id="b_adv" type="number"><button class="btn" onclick="addBook()">Save booking</button></div>'}
+h+='<div class="card"><h3>Bookings</h3>';
+var bs=D.bookings.slice().sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)});
+if(!bs.length)h+='<div class="empty">No bookings yet</div>';
+bs.forEach(function(b){var c=car(b.carId)||{model:'(deleted car)',reg:''},due=b.fare-b.adv;
+h+='<div class="item"><b>'+esc(b.cust)+'</b> · '+esc(b.mob)+'<div class="mu">'+fd(b.date)+' '+esc(b.time)+' · '+esc(c.model)+' '+esc(c.reg)+'</div><div class="mu">'+esc(b.from)+' → '+esc(b.to)+' · '+b.km+' km</div><div>Fare '+money(b.fare)+' · Adv '+money(b.adv)+' · <span class="tag'+(due>0?' r':'')+'">'+(due>0?'Due '+money(due):'Paid')+'</span></div>'+waBtns(b)+(due>0?'<button class="btn s sm" onclick="paid(\''+b.id+'\')">Mark paid</button>':'')+dbtn('bookings',b.id)+'</div>'});
+return h+'</div>'}
+
+function viewCal(){if(!D.cars.length)return '<div class="card empty">Add a car to see its calendar.</div>';
+if(!calCar||!car(calCar))calCar=D.cars[0].id;
+var y=+calMon.slice(0,4),mo=+calMon.slice(5)-1,first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate();
+var h='<div class="card"><h3>Car-wise calendar</h3><select onchange="calCar=this.value;calSel=\'\';render()">'+opts(D.cars,function(c){return c.model+' – '+c.reg},calCar)+'</select>'+
+'<div class="row" style="margin:10px 0;align-items:center"><button class="btn s" onclick="mon(-1)">◀ Prev</button><button class="btn s" onclick="mon(1)">Next ▶</button></div><div style="text-align:center;font-weight:700;margin-bottom:8px">'+new Date(y,mo,1).toLocaleString('en-GB',{month:'long',year:'numeric'})+'</div><div class="cal">';
+['S','M','T','W','T','F','S'].forEach(function(d){h+='<div class="h">'+d+'</div>'});
+for(var i=0;i<first;i++)h+='<div></div>';
+for(var d=1;d<=n;d++){var ds=calMon+'-'+(d<10?'0':'')+d,bk=D.bookings.some(function(b){return b.carId==calCar&&covers(b,ds)&&b.status!='Cancelled'});
+h+='<div class="'+(bk?'b':'a')+'"'+(bk?' onclick="calSel=\''+ds+'\';render()"':'')+'>'+d+'</div>'}
+h+='</div><div class="mu" style="margin-top:10px"><span class="tag r">Red</span> booked &nbsp; <span class="tag">Green</span> available</div></div>';
+if(calSel){h+='<div class="card"><h3>'+fd(calSel)+'</h3>';D.bookings.filter(function(b){return b.carId==calCar&&covers(b,calSel)&&b.status!='Cancelled'}).forEach(function(b){h+='<div class="item"><b>'+esc(b.cust)+'</b> · '+esc(b.mob)+'<div class="mu">'+esc(b.time)+' · '+esc(b.from)+' → '+esc(b.to)+'</div>'+waBtns(b)+'</div>'});h+='</div>'}
+return h}
+function mon(k){var y=+calMon.slice(0,4),m=+calMon.slice(5)-1+k,d=new Date(y,m,1);calMon=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);calSel='';render()}
+
+function viewCars(){var h='<div class="card"><h3>Add car</h3><div class="row"><div><label>Regd. No.</label><input id="c_reg"></div><div><label>Model</label><input id="c_mod"></div></div><div class="row"><div><label>Type (Sedan, SUV…)</label><input id="c_type"></div><div><label>Seats</label><input id="c_seats" type="number"></div></div><label>Notes (insurance, permit expiry…)</label><input id="c_notes"><button class="btn" onclick="addCar()">Save car</button></div><div class="card"><h3>Cars ('+D.cars.length+')</h3>';
+if(!D.cars.length)h+='<div class="empty">No cars yet</div>';
+D.cars.forEach(function(c){var d=drvOfCar(c.id);h+='<div class="item"><b>'+esc(c.reg)+'</b> · '+esc(c.model)+'<div class="mu">'+esc(c.type)+(c.seats?' · '+esc(c.seats)+' seats':'')+' · Driver: '+(d?esc(d.name):'none')+'</div>'+(c.notes?'<div class="mu">'+esc(c.notes)+'</div>':'')+dbtn('cars',c.id)+'</div>'});
+return h+'</div>'}
+function viewDrv(){var h='<div class="card"><h3>Add driver</h3><div class="row"><div><label>Name</label><input id="d_name"></div><div><label>Mobile no.</label><input id="d_mob" type="tel"></div></div><label>ID number (DL / Aadhaar)</label><input id="d_id"><label>Address</label><input id="d_addr"><label>Assign car</label><select id="d_car"><option value="">— none —</option>'+opts(D.cars,function(c){return c.model+' – '+c.reg})+'</select><button class="btn" onclick="addDrv()">Save driver</button></div><div class="card"><h3>Drivers ('+D.drivers.length+')</h3>';
+if(!D.drivers.length)h+='<div class="empty">No drivers yet</div>';
+D.drivers.forEach(function(d){var c=car(d.carId);h+='<div class="item"><b>'+esc(d.name)+'</b> · <a href="tel:'+esc(d.mob)+'" style="color:var(--pr)">'+esc(d.mob)+'</a><div class="mu">ID: '+esc(d.idno)+' · '+esc(d.addr)+'</div><div class="mu">Car: '+(c?esc(c.model+' '+c.reg):'none')+'</div>'+dbtn('drivers',d.id)+'</div>'});
+return h+'</div>'}
+
+function viewRep(){var bs=D.bookings.filter(function(b){return b.status!='Cancelled'&&(!rf||b.date>=rf)&&(!rt||b.date<=rt)});
+var T={n:bs.length,km:0,fare:0,adv:0};bs.forEach(function(b){T.km+=b.km;T.fare+=b.fare;T.adv+=b.adv});
+var h='<div class="card"><h3>Report period</h3><div class="row"><div><label>From</label><input type="date" value="'+rf+'" onchange="rf=this.value;render()"></div><div><label>To</label><input type="date" value="'+rt+'" onchange="rt=this.value;render()"></div></div></div>'+
+'<div class="card"><div class="stats"><div>Trips<b>'+T.n+'</b></div><div>Total KM<b>'+T.km+'</b></div><div>Revenue<b>'+money(T.fare)+'</b></div><div>Received<b>'+money(T.adv)+'</b></div><div style="grid-column:span 2">Pending dues<b style="color:var(--red)">'+money(T.fare-T.adv)+'</b></div></div></div>';
+function grp(title,keyf,namef){var g={};bs.forEach(function(b){var k=keyf(b)||'?';g[k]=g[k]||{n:0,km:0,f:0,a:0};g[k].n++;g[k].km+=b.km;g[k].f+=b.fare;g[k].a+=b.adv});
+var r='<div class="card"><h3>'+title+'</h3><div class="wrap"><table><tr><th>Name</th><th>Trips</th><th>KM</th><th>Fare</th><th>Due</th></tr>';
+var ks=Object.keys(g);if(!ks.length)return r+'<tr><td colspan="5" class="empty">No data</td></tr></table></div></div>';
+ks.forEach(function(k){r+='<tr><td>'+esc(namef(k))+'</td><td>'+g[k].n+'</td><td>'+g[k].km+'</td><td>'+money(g[k].f)+'</td><td>'+money(g[k].f-g[k].a)+'</td></tr>'});return r+'</table></div></div>'}
+h+=grp('Car-wise',function(b){return b.carId},function(k){var c=car(k);return c?c.model+' '+c.reg:'Deleted car'});
+h+=grp('Driver-wise',function(b){var d=drvOfCar(b.carId);return d?d.id:'none'},function(k){var d=drv(k);return d?d.name:'No driver'});
+h+=grp('Monthly',function(b){return b.date.slice(0,7)},function(k){return k});
+var du=bs.filter(function(b){return b.fare>b.adv});
+h+='<div class="card"><h3>Customers with dues</h3>';if(!du.length)h+='<div class="empty">No dues 🎉</div>';
+du.forEach(function(b){var m='*'+bn()+'*\nHello '+b.cust+', a gentle reminder: ₹'+(b.fare-b.adv)+' is pending for your trip on '+fd(b.date)+' ('+b.from+' to '+b.to+'). Thank you.';
+h+='<div class="item"><b>'+esc(b.cust)+'</b> · '+esc(b.mob)+' <span class="tag r">'+money(b.fare-b.adv)+'</span><div class="mu">'+fd(b.date)+'</div><a class="btn w sm" target="_blank" rel="noopener" href="'+wa(b.mob,m)+'">WhatsApp reminder</a></div>'});
+return h+'</div>'}
+
+function render(){$('nav').innerHTML=tabs.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><b>'+t[1]+'</b>'+t[2]+'</button>'}).join('');
+$('m').innerHTML={book:viewBook,cal:viewCal,cars:viewCars,drv:viewDrv,rep:viewRep}[tab]()}
+/* ===== v2: branding, invoices, status, expiry alerts, expenses, dashboard ===== */
+var BRAND={name:'Your Transport Name',phone:'',addr:'',gst:'',footer:'Thank you for travelling with us!',prefix:'INV',next:1}; /* edit this to pre-brand a customer's copy */
+D.settings=Object.assign({},BRAND,D.settings||{});D.expenses=D.expenses||[];D.bookings.forEach(function(b){b.status=b.status||'Confirmed'});
+var inv='',editC='',editD='';
+function S(){return D.settings}
+function bn(){return S().name||'Transport Manager'}
+function today(){return new Date().toLocaleDateString('en-CA')}
+function act(){return D.bookings.filter(function(b){return b.status!='Cancelled'})}
+var _tt;window.alert=function(m){var t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(_tt);_tt=setTimeout(function(){t.style.display='none'},4500)};
+function fld(id,l,val,t){return '<div><label>'+l+'</label><input id="'+id+'" type="'+(t||'text')+'" value="'+esc(val)+'"></div>'}
+function dleft(dt){return Math.round((new Date(dt)-new Date(today()))/864e5)}
+function exTag(dt){if(!dt)return '<span class="mu">not set</span>';var n=dleft(dt);return n<0?'<span class="tag r">Expired '+fd(dt)+'</span>':n<=30?'<span class="tag r">'+n+' days left</span>':'<span class="tag">'+fd(dt)+'</span>'}
+function alerts(){var a=[];function g(n){return n<0?'expired':n+' days left'}D.cars.forEach(function(c){[['Insurance',c.ins],['Permit',c.per],['Fitness',c.fit]].forEach(function(x){if(x[1]&&dleft(x[1])<=30)a.push(x[0]+' – '+c.reg+': '+g(dleft(x[1])))})});D.drivers.forEach(function(d){if(d.exp&&dleft(d.exp)<=30)a.push('Licence – '+d.name+': '+g(dleft(d.exp)))});return a}
+function dash(){var t=today(),m=t.slice(0,7),A=act(),tr=A.filter(function(b){return covers(b,t)}),busy=tr.map(function(b){return b.carId}),rev=0,du=0;A.forEach(function(b){if(b.date.slice(0,7)==m)rev+=b.fare;du+=b.fare-b.adv});var al=alerts();
+return '<div class="card"><h3>Today</h3><div class="stats"><div>Trips today<b>'+tr.length+'</b></div><div>Cars free<b>'+D.cars.filter(function(c){return busy.indexOf(c.id)<0}).length+'</b></div><div>This month<b>'+money(rev)+'</b></div><div>Total dues<b>'+money(du)+'</b></div></div>'+(al.length?'<div style="margin-top:10px"><span class="tag r">⚠ Expiring soon</span>'+al.map(function(x){return '<div class="mu">'+esc(x)+'</div>'}).join('')+'</div>':'')+'</div>'}
+function bookingMsgs(b){var c=car(b.carId)||{},d=drvOfCar(b.carId)||{},due=b.fare-b.adv,s=S(),sg='\n\n— '+bn()+(s.phone?'\n📞 '+s.phone:'');
+var cm='*'+bn()+'*\nHello '+b.cust+', your booking is confirmed ✅\nCar: '+c.model+' ('+c.reg+')\nDriver: '+(d.name||'-')+' '+(d.mob||'')+'\nPickup: '+fd(b.date)+' '+b.time+'\nFrom: '+b.from+'\nTo: '+b.to+'\nDistance: '+b.km+' km'+ret(b)+'\nFare: '+money(b.fare)+'\nAdvance: '+money(b.adv)+'\nDue: '+money(due)+sg;
+var dm='*'+bn()+'*\nNew trip assigned 🚗\nCar: '+c.model+' ('+c.reg+')\nCustomer: '+b.cust+' '+b.mob+'\nPickup: '+fd(b.date)+' '+b.time+'\nFrom: '+b.from+'\nTo: '+b.to+'\nDistance: '+b.km+' km'+ret(b)+'\nCollect from customer: '+money(due)+sg;
+return{c:wa(b.mob,cm),d:d.mob?wa(d.mob,dm):'',dn:d.name}}
+function setSt(id,s){D.bookings.find(function(x){return x.id==id}).status=s;save();render()}
+function waBtns(b){var m=bookingMsgs(b);return '<a class="btn w sm" target="_blank" rel="noopener" href="'+m.c+'">WhatsApp customer</a>'+(m.d?'<a class="btn w sm" target="_blank" rel="noopener" href="'+m.d+'">WhatsApp driver'+(m.dn?' ('+esc(m.dn)+')':'')+'</a>':'<span class="mu"> No driver assigned</span>')+'<button class="btn s sm" onclick="openInv(\''+b.id+'\')">Invoice</button> <select style="width:auto;padding:5px;font-size:12px;margin-top:6px" onchange="setSt(\''+b.id+'\',this.value)">'+['Confirmed','Completed','Cancelled'].map(function(s){return '<option'+(b.status==s?' selected':'')+'>'+s+'</option>'}).join('')+'</select>'}
+function openInv(id){var b=D.bookings.find(function(x){return x.id==id});if(!b.invNo){var s=S();b.invNo=s.prefix+'-'+('000'+s.next).slice(-4);b.invDate=today();s.next=(+s.next||1)+1;save()}inv=id;tab='inv';render();scrollTo(0,0)}
+function viewInv(){var b=D.bookings.find(function(x){return x.id==inv}),s=S();if(!b)return '';var c=car(b.carId)||{},d=drvOfCar(b.carId)||{},due=b.fare-b.adv;
+var t='*'+bn()+'*\nInvoice '+b.invNo+' ('+fd(b.invDate)+')\nTrip: '+b.from+' → '+b.to+' on '+fd(b.date)+'\nFare: '+money(b.fare)+'\nPaid: '+money(b.adv)+'\nBalance: '+money(due)+'\n\n'+s.footer;
+function r(a,z){return '<tr><td class="mu">'+a+'</td><td>'+z+'</td></tr>'}
+return '<div class="noprint"><button class="btn s" onclick="go(\'book\')">← Back</button><a class="btn w" target="_blank" rel="noopener" href="'+wa(b.mob,t)+'">Send on WhatsApp</a><div class="mu" style="margin:6px 0 10px"><button class="btn s sm" onclick="window.print()">🖨 Print / Save as PDF</button></div></div><div class="card inv">'+(s.logo&&String(s.logo).indexOf('data:image/')==0?'<img src="'+s.logo+'" alt="logo" style="max-height:56px;display:block;margin-bottom:6px">':'')+'<h2>'+esc(bn())+'</h2><div class="mu">'+esc(s.addr)+'</div><div class="mu">'+(s.phone?'Phone: '+esc(s.phone):'')+(s.gst?' · GSTIN: '+esc(s.gst):'')+'</div><hr><div class="row"><div><b>INVOICE</b><div>'+esc(b.invNo)+'</div></div><div style="text-align:right"><div class="mu">Date</div>'+fd(b.invDate)+'</div></div><label>Billed to</label><div><b>'+esc(b.cust)+'</b> · '+esc(b.mob)+'</div><table>'+r('Trip',esc(b.from)+' → '+esc(b.to))+r('Pickup',fd(b.date)+' '+esc(b.time))+r('Vehicle',esc(c.model||'')+' '+esc(c.reg||''))+r('Driver',esc(d.name||'-'))+r('Distance',b.km+' km')+(b.rdate||b.rtime?r('Expected return',(b.rdate?fd(b.rdate):'')+' '+esc(b.rtime||'')):'')+gstR(r,b)+r('Advance received',money(b.adv))+r('Balance due','<b>'+money(due)+'</b>')+'</table><p style="text-align:center;margin-bottom:0">'+esc(s.footer)+'</p></div>'}
+function saveSet(){var s=S();s.name=v('s_name');s.phone=v('s_phone');s.addr=v('s_addr');s.gst=v('s_gst');s.prefix=v('s_prefix')||'INV';s.next=Number(v('s_next'))||1;s.footer=v('s_foot');s.rate=Number(v('s_rate'))||0;s.sac=v('s_sac');s.itype=v('s_itype');save();alert('Saved');render()}
+function restore(){try{var o=JSON.parse($('bk').value);if(!o.cars||!o.bookings)throw 0;D=o;D.settings=Object.assign({},BRAND,D.settings||{});D.expenses=D.expenses||[];save();alert('Backup restored');render()}catch(e){alert('That backup text is not valid')}}
+function viewSet(){var s=S();return '<div class="card"><h3>Business details</h3><div class="mu">Shown on every invoice and WhatsApp message.</div>'+fld('s_name','Transport / business name',s.name)+fld('s_phone','Business phone',s.phone,'tel')+fld('s_addr','Address',s.addr)+fld('s_gst','GSTIN (optional)',s.gst)+'<div class="row">'+fld('s_prefix','Invoice prefix',s.prefix)+fld('s_next','Next invoice no.',s.next,'number')+'</div>'+fld('s_foot','Invoice footer message',s.footer)+'<div class="row">'+fld('s_rate','GST rate % (0 = no GST)',s.rate||'','number')+fld('s_sac','SAC code',s.sac||'')+'</div><label>GST type</label><select id="s_itype"><option value="0"'+(s.itype!='1'?' selected':'')+'>Same state (CGST + SGST)</option><option value="1"'+(s.itype=='1'?' selected':'')+'>Other state (IGST)</option></select><div class="mu">Fares are treated as GST-inclusive; the invoice shows the tax split. Confirm rates with your accountant.</div><label>Logo (shown on invoices)</label><input type="file" accept="image/*" onchange="pickLogo(this)">'+(s.logo?'<img src="'+s.logo+'" alt="logo" style="max-height:48px;display:block;margin-top:6px"><button class="btn d sm" onclick="D.settings.logo=\'\';save();render()">Remove logo</button>':'')+'<button class="btn" onclick="saveSet()">Save details</button></div><div class="card"><h3>Backup / restore</h3><button class="btn" onclick="dlBackup()">⬇ Download backup</button><div class="mu">Copy this text somewhere safe. Paste a saved backup here and tap Restore to move data to another device.</div><textarea id="bk">'+esc(JSON.stringify(D))+'</textarea><button class="btn s" onclick="restore()">Restore from text</button></div><div class="card"><h3>Demo data</h3><div class="mu">Adds 2 vehicles, 2 drivers and 3 trips so you can try everything. Remove them any time.</div><button class="btn" onclick="addDemo()">Load demo data</button><button class="btn d" onclick="delDemo()">Delete demo data</button></div>'}
+function addCar(){var o={reg:v('c_reg').toUpperCase(),model:v('c_mod'),type:v('c_type'),seats:v('c_seats'),notes:v('c_notes'),ins:v('c_ins'),per:v('c_per'),fit:v('c_fit'),rate:v('c_rate')};if(!o.reg||!o.model){alert('Enter registration no. and model');return}if(editC)Object.assign(car(editC),o);else{o.id=uid();D.cars.push(o)}editC='';save();render()}
+function viewCars(){var e=car(editC)||{},h='<div class="card"><h3>'+(editC?'Edit':'Add')+' car</h3><div class="row">'+fld('c_reg','Regd. No.',e.reg)+fld('c_mod','Model',e.model)+fld('c_type','Type (Sedan, SUV…)',e.type)+fld('c_seats','Seats',e.seats,'number')+'</div>'+fld('c_notes','Notes',e.notes)+'<div class="row">'+fld('c_ins','Insurance expiry',e.ins,'date')+fld('c_per','Permit expiry',e.per,'date')+'</div>'+'<div class="row">'+fld('c_fit','Fitness expiry',e.fit,'date')+fld('c_rate','Rate per KM (₹)',e.rate,'number')+'</div>'+'<button class="btn" onclick="addCar()">'+(editC?'Update':'Save')+' car</button>'+(editC?'<button class="btn s" onclick="editC=\'\';render()">Cancel</button>':'')+'</div><div class="card"><h3>Cars ('+D.cars.length+')</h3>';
+if(!D.cars.length)h+='<div class="empty">No cars yet</div>';
+D.cars.forEach(function(c){var d=drvOfCar(c.id);h+='<div class="item"><b>'+esc(c.reg)+'</b> · '+esc(c.model)+'<div class="mu">'+esc(c.type)+(c.seats?' · '+esc(c.seats)+' seats':'')+' · Driver: '+(d?esc(d.name):'none')+'</div><div class="mu">Insurance '+exTag(c.ins)+' Permit '+exTag(c.per)+' Fitness '+exTag(c.fit)+'</div>'+(c.notes?'<div class="mu">'+esc(c.notes)+'</div>':'')+'<button class="btn s sm" onclick="editC=\''+c.id+'\';render();scrollTo(0,0)">Edit</button> '+dbtn('cars',c.id)+'</div>'});return h+'</div>'}
+function addDrv(){var o={name:v('d_name'),mob:v('d_mob'),idno:v('d_id'),addr:v('d_addr'),carId:v('d_car'),exp:v('d_exp')};if(!o.name||!o.mob){alert('Enter name and mobile');return}if(editD)Object.assign(drv(editD),o);else{o.id=uid();D.drivers.push(o)}editD='';save();render()}
+function viewDrv(){var e=drv(editD)||{},h='<div class="card"><h3>'+(editD?'Edit':'Add')+' driver</h3><div class="row">'+fld('d_name','Name',e.name)+fld('d_mob','Mobile no.',e.mob,'tel')+'</div>'+fld('d_id','ID number (Aadhaar / DL)',e.idno)+fld('d_addr','Address',e.addr)+fld('d_exp','Licence expiry',e.exp,'date')+'<label>Assign car</label><select id="d_car"><option value="">— none —</option>'+opts(D.cars,function(c){return c.model+' – '+c.reg},e.carId)+'</select><button class="btn" onclick="addDrv()">'+(editD?'Update':'Save')+' driver</button>'+(editD?'<button class="btn s" onclick="editD=\'\';render()">Cancel</button>':'')+'</div><div class="card"><h3>Drivers ('+D.drivers.length+')</h3>';
+if(!D.drivers.length)h+='<div class="empty">No drivers yet</div>';
+D.drivers.forEach(function(d){var c=car(d.carId);h+='<div class="item"><b>'+esc(d.name)+'</b> · <a href="tel:'+esc(d.mob)+'" style="color:var(--pr)">'+esc(d.mob)+'</a><div class="mu">ID: '+esc(d.idno)+' · '+esc(d.addr)+'</div><div class="mu">Car: '+(c?esc(c.model+' '+c.reg):'none')+' · Licence '+exTag(d.exp)+'</div><button class="btn s sm" onclick="editD=\''+d.id+'\';render();scrollTo(0,0)">Edit</button> '+dbtn('drivers',d.id)+'</div>'});return h+'</div>'}
+function addExp(){var a=Number(v('x_amt'));if(!a||!v('x_car')){alert('Select a car and enter the amount');return}D.expenses.push({id:uid(),carId:v('x_car'),date:v('x_date')||today(),cat:v('x_cat'),amt:a,note:v('x_note')});save();render()}
+function viewRepX(){var h=viewRep();if(!D.cars.length)return h;var ex=D.expenses.filter(function(x){return(!rf||x.date>=rf)&&(!rt||x.date<=rt)}),bs=act().filter(function(b){return(!rf||b.date>=rf)&&(!rt||b.date<=rt)}),R=0,E=0;bs.forEach(function(b){R+=b.fare;E+=tx(b)});ex.forEach(function(x){E+=x.amt});
+h+='<div class="card"><h3>Profit (same period)</h3><div class="stats"><div>Revenue<b>'+money(R)+'</b></div><div>Expenses<b>'+money(E)+'</b></div><div style="grid-column:span 2">Net profit<b style="color:var(--'+(R-E>=0?'grn':'red')+')">'+money(R-E)+'</b></div></div><div class="wrap" style="margin-top:8px"><table><tr><th>Car</th><th>Revenue</th><th>Expense</th><th>Profit</th></tr>'+D.cars.map(function(c){var r=0,e=0;bs.forEach(function(b){if(b.carId==c.id){r+=b.fare;e+=tx(b)}});ex.forEach(function(x){if(x.carId==c.id)e+=x.amt});return '<tr><td>'+esc(c.reg)+'</td><td>'+money(r)+'</td><td>'+money(e)+'</td><td>'+money(r-e)+'</td></tr>'}).join('')+'</table></div></div>';
+h+='<div class="card"><h3>Add expense</h3><label>Car</label><select id="x_car">'+opts(D.cars,function(c){return c.model+' – '+c.reg})+'</select><div class="row"><div><label>Category</label><select id="x_cat"><option>Fuel</option><option>Toll</option><option>Annual toll tax</option><option>Driver pay</option><option>Maintenance</option><option>Other</option></select></div>'+fld('x_amt','Amount (₹)','','number')+'</div><div class="row">'+fld('x_date','Date',today(),'date')+fld('x_note','Note','')+'</div><button class="btn" onclick="addExp()">Save expense</button>';
+ex.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).forEach(function(x){var c=car(x.carId)||{reg:'?'};h+='<div class="item"><b>'+money(x.amt)+'</b> · '+esc(x.cat)+' · '+esc(c.reg)+'<div class="mu">'+fd(x.date)+' '+esc(x.note)+'</div>'+dbtn('expenses',x.id)+'</div>'});return h+'</div>'}
+tabs=[['book','🗓️','Book'],['cal','📅','Calendar'],['cars','🚗','Cars'],['drv','🧑‍✈️','Drivers'],['rep','📊','Reports'],['set','⚙️','Settings']];
+function render(){document.querySelector('header').textContent='🚖 '+bn();document.title=bn();$('nav').innerHTML=tabs.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><b>'+t[1]+'</b>'+t[2]+'</button>'}).join('');$('m').innerHTML=(tab=='book'?dash():'')+{book:viewBook,cal:viewCal,cars:viewCars,drv:viewDrv,rep:viewRepX,set:viewSet,inv:viewInv,sal:function(){return viewSal()},adm:function(){return window.viewAdm?window.viewAdm():''}}[tab]()}
+/* ===== v3: return time / multi-day trips, edit booking, rate per KM ===== */
+var editB='';
+function covers(b,ds){return b.date<=ds&&ds<=(b.rdate||b.date)}
+function ret(b){return b.rdate||b.rtime?'\nExpected return: '+(b.rdate?fd(b.rdate)+' ':'')+(b.rtime||''):''}
+function rate(){var c=car(v('b_car')),f=$('b_fare');if(c&&c.rate&&f&&!f.dataset.m)f.value=Math.round((Number(v('b_km'))||0)*c.rate)}
+function addBook(){var o={cust:v('b_cust'),mob:v('b_mob'),carId:v('b_car'),date:v('b_date'),time:v('b_time'),rdate:v('b_rdate'),rtime:v('b_rtime'),from:v('b_from'),to:v('b_to'),km:Number(v('b_km'))||0,fare:Number(v('b_fare'))||0,adv:Number(v('b_adv'))||0,free:Number(v('b_free'))||0,fuel:Number(v('b_fuel'))||0,toll:Number(v('b_toll'))||0,oth:Number(v('b_oth'))||0,driverId:(drvOfCar(v('b_car'))||{}).id||''};
+if(!o.cust||!o.mob||!o.carId||!o.date||!o.from||!o.to){alert('Fill customer, mobile, car, pickup date, from and to');return}
+if(o.rdate&&o.rdate<o.date){alert('Return date is before the pickup date');return}
+var end=o.rdate||o.date;
+if(D.bookings.some(function(x){return x.id!=editB&&x.carId==o.carId&&x.status!='Cancelled'&&x.date<=end&&o.date<=(x.rdate||x.date)})&&!window._ok){window._ok=1;alert('This car is already booked in that period. Tap Save again to double-book anyway.');return}
+window._ok=0;
+if(editB){Object.assign(D.bookings.find(function(x){return x.id==editB}),o);last=editB;editB=''}else{o.id=uid();o.status='Confirmed';D.bookings.push(o);last=o.id}
+save();render();scrollTo(0,0)}
+function viewBook(){var e=D.bookings.find(function(x){return x.id==editB})||{},h='';
+if(!D.cars.length)h+='<div class="card empty">Add a car first (Cars tab), then book trips here.</div>';
+else{var lb=!editB&&last&&D.bookings.find(function(x){return x.id==last});
+if(lb)h+='<div class="card"><h3>✅ Booking saved</h3><div class="mu">Send confirmations:</div>'+waBtns(lb)+'</div>';
+h+='<div class="card"><h3>'+(editB?'Edit booking':'New booking')+'</h3><div class="row">'+fld('b_cust','Customer name',e.cust)+fld('b_mob','Mobile no.',e.mob,'tel')+'</div><label>Select car</label><select id="b_car" onchange="rate()">'+opts(D.cars,function(c){return c.model+' – '+c.reg},e.carId)+'</select><div class="row">'+fld('b_date','Pickup date',e.date,'date')+fld('b_time','Pickup time',e.time,'time')+fld('b_rdate','Return date',e.rdate,'date')+fld('b_rtime','Expected return time',e.rtime,'time')+'</div><div class="row">'+fld('b_from','From',e.from)+fld('b_to','To',e.to)+'</div><div class="row"><div><label>KM</label><input id="b_km" type="number" value="'+(e.km||'')+'" oninput="rate()"></div><div><label>Fare (₹)</label><input id="b_fare" type="number" value="'+(e.fare||'')+'"'+(editB?' data-m="1"':'')+' oninput="this.dataset.m=1"></div></div><div class="mu">Fare fills from the car’s rate per KM (set in Cars). Type to override.</div>'+fld('b_adv','Advance received (₹)',e.adv||'','number')+'<div class="row">'+fld('b_free','Free extra KM (optional)',e.free||'','number')+fld('b_fuel','Fuel cost (₹)',e.fuel||'','number')+'</div><div class="row">'+fld('b_toll','Toll cost (₹)',e.toll||'','number')+fld('b_oth','Other charges (₹)',e.oth||'','number')+'</div><div class="mu">Free extra KM = kilometres beyond the trip KM that you will not charge for. Fuel, toll and other charges are your trip costs, used for trip profit.</div>'+'<button class="btn" onclick="addBook()">'+(editB?'Update':'Save')+' booking</button>'+(editB?'<button class="btn s" onclick="editB=\'\';render()">Cancel</button>':'')+'</div>'}
+h+='<div class="card"><h3>Bookings</h3>';
+var bs=D.bookings.slice().sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)});
+if(!bs.length)h+='<div class="empty">No bookings yet</div>';
+bs.forEach(function(b){var c=car(b.carId)||{model:'(deleted car)',reg:''},due=b.fare-b.adv;
+h+='<div class="item"><b>'+esc(b.cust)+'</b> · '+esc(b.mob)+(b.status=='Cancelled'?' <span class="tag r">Cancelled</span>':'')+(tx(b)?' <span class="tag">Trip profit '+money(b.fare-tx(b))+'</span>':'')+'<div class="mu">'+fd(b.date)+' '+esc(b.time)+(b.rdate||b.rtime?' → return '+(b.rdate?fd(b.rdate):'')+' '+esc(b.rtime||''):'')+' · '+esc(c.model)+' '+esc(c.reg)+'</div><div class="mu">'+esc(b.from)+' → '+esc(b.to)+' · '+b.km+' km</div><div>Fare '+money(b.fare)+' · Adv '+money(b.adv)+' · <span class="tag'+(due>0?' r':'')+'">'+(due>0?'Due '+money(due):'Paid')+'</span></div>'+waBtns(b)+(due>0?'<button class="btn s sm" onclick="paid(\''+b.id+'\')">Mark paid</button>':'')+'<button class="btn s sm" onclick="editB=\''+b.id+'\';render();scrollTo(0,0)">Edit</button>'+dbtn('bookings',b.id)+'</div>'});
+return h+'</div>'}
+/* ===== v4: icons, header, customers ===== */
+function svg(p){return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+var CAR='<path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><path d="M7 18h.01M17 18h.01M9 13h6"/>';
+var IC={book:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M12 13v5M9.5 15.5h5"/>',cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8.5 15h.01M12 15h.01M15.5 15h.01"/>',cars:CAR,drv:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',rep:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',inv:''};
+function custs(){var g={};D.bookings.forEach(function(b){var k=String(b.mob).replace(/\D/g,'').slice(-10),c=g[k]=g[k]||{k:k,n:b.cust,m:b.mob,t:0,f:0,d:0,l:''};c.t++;if(b.status!='Cancelled'){c.f+=b.fare;c.d+=b.fare-b.adv}if(b.date>c.l)c.l=b.date});
+var a=Object.keys(g).map(function(k){return g[k]}).sort(function(x,y){return y.t-x.t});
+return '<div class="card"><h3>Customers ('+a.length+')</h3>'+(a.length?'<div class="wrap"><table><tr><th>Name</th><th>Mobile</th><th>Trips</th><th>Billed</th><th>Due</th><th>Last trip</th><th></th></tr>'+a.map(function(c){return '<tr><td>'+esc(c.n)+'</td><td><a href="tel:'+esc(c.m)+'" style="color:var(--pr)">'+esc(c.m)+'</a></td><td>'+c.t+(c.t>1?' ⭐':'')+'</td><td>'+money(c.f)+'</td><td>'+money(c.d)+'</td><td>'+fd(c.l)+'</td><td><button class="btn d sm" onclick="delCust(\''+c.k+'\')">'+(armed=='cust'+c.k?'Tap again':'Delete')+'</button></td></tr>'}).join('')+'</table></div>':'<div class="empty">No customers yet</div>')+'</div>'}
+function render(){document.querySelector('header').innerHTML='<span class="logo">'+svg(CAR)+'</span><div><div class="bn">'+esc(bn())+'</div><div class="sub">Trips · Fleet · Billing</div></div>';document.title=bn();
+$('nav').innerHTML=tabs.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+svg(IC[t[0]])+t[2]+'</button>'}).join('');
+$('m').innerHTML=(tab=='book'?dash():'')+{book:viewBook,cal:viewCal,cars:viewCars,drv:viewDrv,rep:function(){return viewRepX()+custs()},set:viewSet,inv:viewInv,sal:function(){return viewSal()},adm:function(){return window.viewAdm?window.viewAdm():''}}[tab]()}
+/* ===== v5: vehicles, free KM + disclaimer, trip costs, backup, reminders, completion msg, demo ===== */
+tabs[2][2]='Vehicles';
+function V(h){return h.split('Cars (').join('Vehicles (').split('No cars yet').join('No vehicles yet').split('Car-wise').join('Vehicle-wise').split('<th>Car</th>').join('<th>Vehicle</th>').split('<label>Car</label>').join('<label>Vehicle</label>').split('Select car').join('Select vehicle').split('Assign car').join('Assign vehicle').split('Cars free').join('Vehicles free').split('Add a car').join('Add a vehicle').split('(Cars tab)').join('(Vehicles tab)').split('Car: ').join('Vehicle: ').split(' car</h3>').join(' vehicle</h3>').split(' car</button>').join(' vehicle</button>')}
+function tx(b){return(+b.fuel||0)+(+b.toll||0)+(+b.oth||0)}
+function lim(b){return b.km+(+b.free||0)}
+function disc(b){var c=car(b.carId)||{};return '\n\n⚠️ *Note:* Fare is for '+b.km+' km'+(+b.free?' (we allow '+b.free+' km extra at no charge, i.e. up to '+lim(b)+' km)':'')+'. Additional charges will apply for any distance beyond '+lim(b)+' km'+(c.rate?' at ₹'+c.rate+' per km':'')+'.'}
+function sg(){var s=S();return '\n\n— '+bn()+(s.phone?'\n📞 '+s.phone:'')}
+function go2(u){var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function bookingMsgs(b){var c=car(b.carId)||{},d=drvOfCar(b.carId)||{},due=b.fare-b.adv,base='\nVehicle: '+c.model+' ('+c.reg+')',trip='\nPickup: '+fd(b.date)+' '+b.time+'\nFrom: '+b.from+'\nTo: '+b.to+'\nDistance: '+b.km+' km'+ret(b);
+var cm='*'+bn()+'*\nHello '+b.cust+', your booking is confirmed ✅'+base+'\nDriver: '+(d.name||'-')+' '+(d.mob||'')+trip+'\nFare: '+money(b.fare)+'\nAdvance: '+money(b.adv)+'\nDue: '+money(due)+disc(b)+sg();
+var dm='*'+bn()+'*\nNew trip assigned 🚗'+base+'\nCustomer: '+b.cust+' '+b.mob+trip+'\nKM limit: '+lim(b)+' km\nCollect from customer: '+money(due)+sg();
+return{c:wa(b.mob,cm),d:d.mob?wa(d.mob,dm):'',dn:d.name}}
+function ensureInv(b){if(!b.invNo){var s=S();b.invNo=s.prefix+'-'+('000'+s.next).slice(-4);b.invDate=today();s.next=(+s.next||1)+1}}
+function fb(id){return D.bookings.find(function(x){return x.id==id})}
+function doneMsg(id){var b=fb(id),due=b.fare-b.adv;b.status='Completed';ensureInv(b);save();
+go2(wa(b.mob,'*'+bn()+'*\nDear '+b.cust+', thank you for travelling with us! 🙏 We hope you had a safe and pleasant journey.\n\n🧾 *Invoice '+b.invNo+'* ('+fd(b.invDate)+')\nTrip: '+b.from+' → '+b.to+' on '+fd(b.date)+'\nDistance: '+b.km+' km\nTotal fare: '+money(b.fare)+'\nPaid: '+money(b.adv)+'\nBalance due: '+money(due)+'\n\n'+S().footer+' Have a wonderful day! 😊'+sg()));render()}
+function remind(id){var b=fb(id);go2(wa(b.mob,'*'+bn()+'*\nHello '+b.cust+', a gentle reminder: '+money(b.fare-b.adv)+' is pending for your trip on '+fd(b.date)+' ('+b.from+' to '+b.to+').\nKindly pay at your earliest convenience. Thank you!'+sg()))}
+function waBtns(b){var m=bookingMsgs(b),due=b.fare-b.adv,i="'"+b.id+"'";return '<a class="btn w sm" target="_blank" rel="noopener" href="'+m.c+'">WhatsApp customer</a>'+(m.d?'<a class="btn w sm" target="_blank" rel="noopener" href="'+m.d+'">WhatsApp driver'+(m.dn?' ('+esc(m.dn)+')':'')+'</a>':'<span class="mu"> No driver assigned</span>')+'<button class="btn w sm" onclick="doneMsg('+i+')">Trip completed msg</button>'+(due>0?'<button class="btn w sm" onclick="remind('+i+')">Dues reminder</button>':'')+'<button class="btn s sm" onclick="openInv('+i+')">Invoice</button> <select style="width:auto;padding:5px;font-size:12px;margin-top:6px" onchange="setSt('+i+',this.value)">'+['Confirmed','Completed','Cancelled'].map(function(s){return '<option'+(b.status==s?' selected':'')+'>'+s+'</option>'}).join('')+'</select>'}
+function tripRep(){var bs=act().filter(function(b){return(!rf||b.date>=rf)&&(!rt||b.date<=rt)}).sort(function(a,b){return b.date.localeCompare(a.date)});
+return '<div class="card"><h3>Trip-wise profit</h3><div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Fare</th><th>Costs</th><th>Profit</th></tr>'+(bs.length?bs.map(function(b){var p=b.fare-tx(b);return '<tr><td>'+fd(b.date)+'</td><td>'+esc(b.cust)+'</td><td>'+money(b.fare)+'</td><td>'+money(tx(b))+'</td><td style="color:var(--'+(p>=0?'grn':'red')+')"><b>'+money(p)+'</b></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">No trips</td></tr>')+'</table></div></div>'}
+function delCust(k){if(armed=='cust'+k){D.bookings=D.bookings.filter(function(b){return String(b.mob).replace(/\D/g,'').slice(-10)!=k});armed='';save()}else armed='cust'+k;render()}
+async function dlBackup(){try{var d=await claude.use('downloads');if(!d){alert('Download is not available here. Copy the backup text below instead.');return}await d.save({filename:'transport-backup-'+today()+'.json',data:JSON.stringify(D)});alert('Backup saved')}catch(e){alert('Backup was not saved')}}
+function addDemo(){if(D.cars.some(function(c){return c.demo})){alert('Demo data is already loaded');return}
+function dd(n){var d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')}
+D.cars.push({id:'dc1',demo:1,reg:'MH12 AB 1234',model:'Toyota Innova',type:'SUV',seats:'7',rate:'18'},{id:'dc2',demo:1,reg:'MH12 CD 5678',model:'Swift Dzire',type:'Sedan',seats:'4',rate:'12'});
+D.drivers.push({id:'dd1',demo:1,name:'Ramesh Kumar',mob:'9876500001',idno:'DL-0420110012345',addr:'Kothrud, Pune',carId:'dc1'},{id:'dd2',demo:1,name:'Suresh Patil',mob:'9876500002',idno:'DL-0420120054321',addr:'Hadapsar, Pune',carId:'dc2'});
+D.bookings.push({id:'db1',demo:1,status:'Completed',cust:'Amit Sharma',mob:'9876500101',carId:'dc1',date:dd(-3),time:'07:00',rdate:dd(-3),rtime:'21:00',from:'Pune',to:'Mumbai',km:150,free:5,fare:2700,adv:1000,fuel:900,toll:350,oth:200},{id:'db2',demo:1,status:'Confirmed',cust:'Priya Desai',mob:'9876500102',carId:'dc2',date:dd(1),time:'10:30',rdate:dd(1),rtime:'18:00',from:'Pune',to:'Lonavala',km:140,free:0,fare:1680,adv:500,fuel:600,toll:150,oth:0},{id:'db3',demo:1,status:'Confirmed',cust:'Rahul Verma',mob:'9876500103',carId:'dc1',date:dd(3),time:'06:00',rdate:dd(5),rtime:'20:00',from:'Pune',to:'Goa',km:900,free:10,fare:16200,adv:5000,fuel:0,toll:0,oth:0});save();render()}
+function delDemo(){['cars','drivers','bookings'].forEach(function(k){D[k]=D[k].filter(function(x){return !x.demo})});save();alert('Demo data deleted');render()}
+function render(){document.querySelector('header').innerHTML='<span class="logo">'+svg(CAR)+'</span><div><div class="bn">'+esc(bn())+'</div><div class="sub">Trips · Fleet · Billing</div></div>';document.title=bn();
+$('nav').innerHTML=tabs.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+svg(IC[t[0]])+t[2]+'</button>'}).join('');
+$('m').innerHTML=V((tab=='book'?dash():'')+{book:viewBook,cal:viewCal,cars:viewCars,drv:viewDrv,rep:function(){return viewRepX()+tripRep()+custs()},set:viewSet,inv:viewInv,sal:function(){return viewSal()},adm:function(){return window.viewAdm?window.viewAdm():''}}[tab]())}
+if(S().name===BRAND.name)tab='set';
+render();
+</script>
+<script>
+/* ===== v6: driver salary, advances, deductions ===== */
+var salD='',salM=today().slice(0,7);
+function ensureSal(){D.salEntries=D.salEntries||[];D.salPaid=D.salPaid||{};D.expenses=D.expenses||[]}
+function addDrv(){var o={name:v('d_name'),mob:v('d_mob'),idno:v('d_id'),addr:v('d_addr'),carId:v('d_car'),exp:v('d_exp'),pt:v('d_pt'),amt:Number(v('d_amt'))||0,join:v('d_join'),exit:v('d_exit')};if(!o.name||!o.mob){alert('Enter name and mobile');return}if(o.exit&&o.join&&o.exit<o.join){alert('Exit date is before joining date');return}if(editD)Object.assign(drv(editD),o);else{o.id=uid();D.drivers.push(o)}editD='';save();render()}
+function viewDrv(){var e=drv(editD)||{},h='<div class="card"><button class="btn s" style="margin:0" onclick="go(\'sal\')">💰 Driver salary &amp; advances</button></div><div class="card"><h3>'+(editD?'Edit':'Add')+' driver</h3><div class="row">'+fld('d_name','Name',e.name)+fld('d_mob','Mobile no.',e.mob,'tel')+'</div>'+fld('d_id','ID number (Aadhaar / DL)',e.idno)+fld('d_addr','Address',e.addr)+fld('d_exp','Licence expiry',e.exp,'date')+'<label>Assign car</label><select id="d_car"><option value="">— none —</option>'+opts(D.cars,function(c){return c.model+' – '+c.reg},e.carId)+'</select><div class="row"><div><label>Salary type</label><select id="d_pt"><option value="m"'+(e.pt!='t'?' selected':'')+'>Monthly</option><option value="t"'+(e.pt=='t'?' selected':'')+'>Per trip</option></select></div>'+fld('d_amt','Monthly salary / rate per trip (₹)',e.amt||'','number')+'</div><div class="row">'+fld('d_join','Joining date',e.join,'date')+fld('d_exit','Exit date (if left)',e.exit,'date')+'</div><button class="btn" onclick="addDrv()">'+(editD?'Update':'Save')+' driver</button>'+(editD?'<button class="btn s" onclick="editD=\'\';render()">Cancel</button>':'')+'</div><div class="card"><h3>Drivers ('+D.drivers.length+')</h3>';
+if(!D.drivers.length)h+='<div class="empty">No drivers yet</div>';
+D.drivers.forEach(function(d){var c=car(d.carId);h+='<div class="item"><b>'+esc(d.name)+'</b>'+(d.exit?' <span class="tag r">Left '+fd(d.exit)+'</span>':'')+' · <a href="tel:'+esc(d.mob)+'" style="color:var(--pr)">'+esc(d.mob)+'</a><div class="mu">ID: '+esc(d.idno)+' · '+esc(d.addr)+'</div><div class="mu">Car: '+(c?esc(c.model+' '+c.reg):'none')+' · Licence '+exTag(d.exp)+'</div><div class="mu">'+(d.pt=='t'?'Per trip ':'Monthly ')+money(d.amt)+(d.join?' · Joined '+fd(d.join):'')+'</div><button class="btn s sm" onclick="editD=\''+d.id+'\';render();scrollTo(0,0)">Edit</button> <button class="btn s sm" onclick="salD=\''+d.id+'\';go(\'sal\')">Salary</button> '+dbtn('drivers',d.id)+'</div>'});return h+'</div>'}
+function inB(d,b){return b.driverId?b.driverId==d.id:!!(d.carId&&b.carId==d.carId)}
+function calc(d,m){ensureSal();var n=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),ms=m+'-01',me=m+'-'+('0'+n).slice(-2),fr=d.join&&d.join>ms?d.join:ms,to=d.exit&&d.exit<me?d.exit:me,days=fr>to?0:Math.round((new Date(to)-new Date(fr))/864e5)+1,amt=+d.amt||0;
+var tr=act().filter(function(b){return inB(d,b)&&b.date>=fr&&b.date<=to}).length,earned=d.pt=='t'?tr*amt:Math.round(amt*days/n);
+var es=D.salEntries.filter(function(x){return x.driverId==d.id&&x.date.slice(0,7)==m}),s={Advance:0,Deduction:0,Bonus:0};es.forEach(function(x){s[x.type]+=x.amt});
+return{n:n,days:days,trips:tr,earned:earned,adv:s.Advance,ded:s.Deduction,bonus:s.Bonus,net:earned+s.Bonus-s.Advance-s.Deduction,es:es,paid:D.salPaid[d.id+'_'+m]}}
+function addSE(){var a=Number(v('e_amt'));if(!a||!salD){alert('Enter the amount');return}ensureSal();D.salEntries.push({id:uid(),driverId:salD,date:v('e_date')||today(),type:v('e_type'),amt:a,note:v('e_note')});save();render()}
+function paySal(id){var d=drv(id),c=calc(d,salM),x='';if(d.carId&&c.net>0){x=uid();D.expenses.push({id:x,carId:d.carId,date:today(),cat:'Driver pay',amt:c.net,note:'Salary '+salM+' – '+d.name})}D.salPaid[id+'_'+salM]={amt:c.net,date:today(),x:x};save();render()}
+function undoSal(id){var p=D.salPaid[id+'_'+salM];if(p&&p.x)D.expenses=D.expenses.filter(function(e){return e.id!=p.x});delete D.salPaid[id+'_'+salM];save();render()}
+function viewSal(){ensureSal();if(!D.drivers.length)return '<div class="card empty">Add a driver first (Drivers tab).</div>';
+if(!drv(salD))salD=D.drivers[0].id;
+var d=drv(salD),c=calc(d,salM),lab=new Date(salM+'-01').toLocaleString('en-GB',{month:'long',year:'numeric'});
+function L(a,b,bo){return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bd)"><span class="mu">'+a+'</span><span>'+(bo?'<b>'+b+'</b>':b)+'</span></div>'}
+var h='<div class="card"><button class="btn s sm" style="margin:0 0 8px" onclick="go(\'drv\')">← Drivers</button><h3>Driver salary</h3><div class="row"><div><label>Month</label><input type="month" value="'+salM+'" onchange="salM=this.value||salM;render()"></div><div><label>Driver</label><select onchange="salD=this.value;render()">'+opts(D.drivers,function(x){return x.name},salD)+'</select></div></div></div>';
+h+='<div class="card"><h3>All drivers · '+lab+'</h3><div class="wrap"><table><tr><th>Driver</th><th>Basis</th><th>Earned</th><th>Adv.</th><th>Ded.</th><th>Net</th><th></th></tr>'+D.drivers.map(function(x){var k=calc(x,salM);return '<tr><td>'+esc(x.name)+'</td><td>'+(x.pt=='t'?k.trips+' trips':k.days+'/'+k.n+' d')+'</td><td>'+money(k.earned)+'</td><td>'+money(k.adv)+'</td><td>'+money(k.ded)+'</td><td><b>'+money(k.net)+'</b></td><td>'+(k.paid?'<span class="tag">Paid</span>':'<span class="tag r">Due</span>')+'</td></tr>'}).join('')+'</table></div></div>';
+var basis=d.pt=='t'?c.trips+' trips × '+money(d.amt):money(d.amt)+' × '+c.days+'/'+c.n+' days';
+h+='<div class="card"><h3>'+esc(d.name)+(d.exit?' <span class="tag r">Left '+fd(d.exit)+'</span>':'')+'</h3><div class="mu">'+(d.pt=='t'?'Per trip '+money(d.amt):'Monthly '+money(d.amt))+(d.join?' · Joined '+fd(d.join):' · Joining date not set')+'</div>'+L('Basis',basis)+L('Earned',money(c.earned))+L('+ Bonus',money(c.bonus))+L('− Advances',money(c.adv))+L('− Deductions',money(c.ded))+L('Net payable',money(c.net),1);
+if(c.net<0)h+='<div class="mu">Negative net means advances/deductions exceed earnings (amount to recover).</div>';
+h+=c.paid?'<div style="margin-top:8px"><span class="tag">Paid '+money(c.paid.amt)+' on '+fd(c.paid.date)+'</span> <button class="btn s sm" onclick="undoSal(\''+d.id+'\')">Undo</button></div>':'<button class="btn" onclick="paySal(\''+d.id+'\')">Mark salary paid</button>';
+var slip='*'+bn()+'*\nSalary slip – '+lab+'\nName: '+d.name+'\nBasis: '+basis+'\nEarned: '+money(c.earned)+'\nBonus: '+money(c.bonus)+'\nAdvances: '+money(c.adv)+'\nDeductions: '+money(c.ded)+'\n*Net payable: '+money(c.net)+'*';
+h+='<a class="btn w sm" target="_blank" rel="noopener" href="'+wa(d.mob,slip)+'">Send slip on WhatsApp</a></div>';
+h+='<div class="card"><h3>Add advance / deduction / bonus</h3><div class="row"><div><label>Type</label><select id="e_type"><option>Advance</option><option>Deduction</option><option>Bonus</option></select></div>'+fld('e_amt','Amount (₹)','','number')+'</div><div class="row">'+fld('e_date','Date',today(),'date')+fld('e_note','Note (fine, loan, fuel…)','')+'</div><button class="btn" onclick="addSE()">Save entry</button>';
+c.es.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).forEach(function(x){h+='<div class="item"><b>'+money(x.amt)+'</b> · '+esc(x.type)+'<div class="mu">'+fd(x.date)+' '+esc(x.note)+'</div>'+dbtn('salEntries',x.id)+'</div>'});
+return h+'</div>'}
+function pickLogo(i){var f=i.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,300/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.settings.logo=c.toDataURL('image/png');save();render();alert('Logo added')};im.onerror=function(){alert('That image could not be read')};im.src=r.result};r.readAsDataURL(f)}
+function gstR(r,b){var s=S(),R=+s.rate||0,sac=s.sac?r('SAC code',esc(s.sac)):'';if(!R)return sac+r('Total fare','<b>'+money(b.fare)+'</b>');var base=b.fare/(1+R/100),tax=b.fare-base,h=Math.round(tax/2);
+return sac+r('Taxable value',money(Math.round(base)))+(s.itype=='1'?r('IGST @ '+R+'%',money(Math.round(tax))):r('CGST @ '+R/2+'%',money(h))+r('SGST @ '+R/2+'%',money(h)))+r('Total fare (incl. GST)','<b>'+money(b.fare)+'</b>')}
+render();
+</script>
+<div id="gate" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0f172a;color:#fff;font:16px system-ui">Loading…</div>
+<script type="module" src="auth-layer.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>
