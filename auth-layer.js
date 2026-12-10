@@ -1,11 +1,11 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js';
-import {PRICES} from './plans.js';
+import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=3';
+import {PRICES} from './plans.js?v=3';
 
 const W=window,app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),gate=document.getElementById('gate');
-let uid=null,ro=false,timer,isAdm=false,US=[];
+let uid=null,ro=false,timer,isAdm=false,US=[],adminErr='';
 const $=id=>document.getElementById(id);
 const ERR={'auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Password must be at least 6 characters.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/network-request-failed':'No internet connection.'};
 const msg=e=>ERR[e.code]||('Something went wrong ('+(e.code||e.message)+')');
@@ -27,7 +27,7 @@ function setBanner(a){
   else if(te>now){const d=Math.ceil((te-now)/864e5);t='\ud83c\udf81 Free trial: '+d+' day'+(d>1?'s':'')+' left (ends '+fmt(te)+')';sub=d<=3}
   else{ro=true;sub=true;t='\u26d4 Your trial has ended. Your data is safe but read-only. Subscribe to continue.'}
   const link=PAY_LINK||('https://wa.me/'+OWNER_WHATSAPP+'?text='+encodeURIComponent('Hi, I want to subscribe. My account: '+auth.currentUser.email));
-  b.innerHTML='<div>'+t+'</div><div class="mu">'+auth.currentUser.email+'</div>'+(sub?'<a class="btn" target="_blank" rel="noopener" href="'+link+'">Subscribe</a>':'')+'<button class="btn s sm" id="tb_out">Sign out</button>';
+  b.innerHTML='<div>'+t+'</div><div class="mu">'+auth.currentUser.email+' · UID: '+auth.currentUser.uid+'</div>'+(adminErr?'<div class="mu" style="color:var(--red)">Admin check failed: '+adminErr+'</div>':'')+(sub?'<a class="btn" target="_blank" rel="noopener" href="'+link+'">Subscribe</a>':'')+'<button class="btn s sm" id="tb_out">Sign out</button>';
   $('tb_out').onclick=()=>signOut(auth).then(()=>{try{localStorage.removeItem('tm1')}catch(e){}location.reload()});
 }
 
@@ -62,7 +62,7 @@ onAuthStateChanged(auth,async u=>{
   try{
     const ur=doc(db,'users',uid);let s=await getDoc(ur);
     if(!s.exists()){await setDoc(ur,{email:u.email,createdAt:serverTimestamp(),trialEndsAt:Timestamp.fromMillis(Date.now()+TRIAL_DAYS*864e5)});s=await getDoc(ur)}
-    try{isAdm=(await getDoc(doc(db,'admins',uid))).exists()}catch(e){isAdm=false}
+    try{isAdm=(await getDoc(doc(db,'admins',uid))).exists()}catch(e){isAdm=false;adminErr=e.code||e.message}
     if(isAdm){try{await loadAdmin()}catch(e){}dataUid=uid}
     const ds=await getDoc(doc(db,'users',uid,'data','main'));
     const d=ds.exists()?JSON.parse(ds.data().json):{cars:[],drivers:[],bookings:[],expenses:[]};
