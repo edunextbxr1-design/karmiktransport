@@ -1,74 +1,132 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=3';
-import {PRICES} from './plans.js?v=3';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=4';
+import {PRICES} from './plans.js?v=4';
 
 const W=window,app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),gate=document.getElementById('gate');
-let uid=null,ro=false,timer,isAdm=false,US=[],adminErr='';
 const $=id=>document.getElementById(id);
+let uid=null,dataUid=null,ro=false,timer,isAdm=false,adminErr='',ACCT=null,CFG={},MYREQ=[],US=[],AP=[],REQ=[],payFor='',viewing=null,ownD=null,pick=30,payOpen=false,lastBr='';
 const ERR={'auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Password must be at least 6 characters.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/network-request-failed':'No internet connection.'};
 const msg=e=>ERR[e.code]||('Something went wrong ('+(e.code||e.message)+')');
+const fmtD=t=>t?new Date(t.toMillis?t.toMillis():t).toLocaleDateString('en-GB'):'-';
+const prices=()=>Object.assign({},PRICES,CFG.prices||{});
+const PL={30:'30 days',60:'60 days',365:'1 year'};
+const norm=d=>{d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.expenses||[];d.bookings=d.bookings||[];d.cars=d.cars||[];d.drivers=d.drivers||[];d.bookings.forEach(b=>{b.status=b.status||'Confirmed'});return d};
 
+/* ---------- login screen ---------- */
 function showGate(note){
   gate.style.display='grid';
-  gate.innerHTML='<div class="card" style="width:min(92vw,380px);color:var(--tx)"><h3 style="font-size:20px">\ud83d\ude96 Transport Manager</h3><div class="mu" style="margin-bottom:6px">Sign in, or start your '+TRIAL_DAYS+'-day free trial.</div><label>Email</label><input id="g_em" type="email" autocomplete="email"><label>Password</label><input id="g_pw" type="password" autocomplete="current-password"><div id="g_msg" class="mu" style="color:var(--red);margin-top:8px">'+(note||'')+'</div><button class="btn" id="g_in">Sign in</button><button class="btn s" id="g_up">Start free trial</button><div style="margin-top:10px"><a href="#" id="g_fp" class="mu">Forgot password?</a></div></div>';
+  gate.innerHTML='<div class="card" style="width:min(92vw,380px);color:var(--tx)"><h3 style="font-size:20px">\ud83d\ude96 Transport Manager</h3><div class="mu" style="margin-bottom:6px">Trips, fleet, drivers and billing in one app.<br>Free for '+TRIAL_DAYS+' days, then plans from '+money(PRICES[30])+' per month.</div><label>Email</label><input id="g_em" type="email" autocomplete="email"><label>Password</label><input id="g_pw" type="password" autocomplete="current-password"><div id="g_msg" class="mu" style="color:var(--red);margin-top:8px">'+(note||'')+'</div><button class="btn" id="g_in">Sign in</button><button class="btn s" id="g_up">Start free trial</button><div style="margin-top:10px"><a href="#" id="g_fp" class="mu">Forgot password?</a></div></div>';
   const go=async f=>{$('g_msg').textContent='';try{await f(auth,$('g_em').value.trim(),$('g_pw').value)}catch(e){$('g_msg').textContent=msg(e)}};
   $('g_in').onclick=()=>go(signInWithEmailAndPassword);
   $('g_up').onclick=()=>go(createUserWithEmailAndPassword);
   $('g_fp').onclick=async ev=>{ev.preventDefault();try{await sendPasswordResetEmail(auth,$('g_em').value.trim());$('g_msg').style.color='var(--grn)';$('g_msg').textContent='Password reset email sent.'}catch(e){$('g_msg').textContent=msg(e)}};
 }
 
-function setBanner(a){
-  let b=$('tb');if(!b){b=document.createElement('div');b.id='tb';b.className='card';b.style.cssText='margin:0 12px 12px;max-width:696px;margin-inline:auto';document.querySelector('main').before(b)}
-  const now=Date.now(),te=a.trialEndsAt.toMillis(),pu=a.paidUntil?a.paidUntil.toMillis():0,fmt=t=>new Date(t).toLocaleDateString('en-GB');
-  let t,sub=false;ro=false;
-  if(isAdm){t='\ud83d\udc51 Admin account (no trial limit)'}else if(pu>now){t='\u2705 Subscribed until '+fmt(pu)}
-  else if(te>now){const d=Math.ceil((te-now)/864e5);t='\ud83c\udf81 Free trial: '+d+' day'+(d>1?'s':'')+' left (ends '+fmt(te)+')';sub=d<=3}
-  else{ro=true;sub=true;t='\u26d4 Your trial has ended. Your data is safe but read-only. Subscribe to continue.'}
-  const link=PAY_LINK||('https://wa.me/'+OWNER_WHATSAPP+'?text='+encodeURIComponent('Hi, I want to subscribe. My account: '+auth.currentUser.email));
-  b.innerHTML='<div>'+t+'</div><div class="mu">'+auth.currentUser.email+' · UID: '+auth.currentUser.uid+'</div>'+(adminErr?'<div class="mu" style="color:var(--red)">Admin check failed: '+adminErr+'</div>':'')+(sub?'<a class="btn" target="_blank" rel="noopener" href="'+link+'">Subscribe</a>':'')+'<button class="btn s sm" id="tb_out">Sign out</button>';
-  $('tb_out').onclick=()=>signOut(auth).then(()=>{try{localStorage.removeItem('tm1')}catch(e){}location.reload()});
-}
+/* ---------- account state, thin warning strip, Settings account card ---------- */
+function acctState(a){const now=Date.now(),te=a.trialEndsAt?.toMillis?.()||0,pu=a.paidUntil?.toMillis?.()||0;
+  if(isAdm)return{k:'admin',t:'\ud83d\udc51 Admin account (no limits)'};
+  if(pu>now)return{k:'paid',t:'\u2705 Subscribed until '+fmtD(pu),left:pu-now};
+  if(te>now){const d=Math.ceil((te-now)/864e5);return{k:'trial',d,t:'\ud83c\udf81 Free trial: '+d+' day'+(d>1?'s':'')+' left (ends '+fmtD(te)+')'}}
+  return{k:'expired',t:'\u26d4 Trial ended. Your data is safe but read-only. Choose a plan below to continue.'}}
+function updStrip(){const s=ACCT?acctState(ACCT):null;ro=!!s&&s.k=='expired';let b=$('tb');
+  const show=s&&(s.k=='expired'||(s.k=='trial'&&s.d<=3));
+  if(!show){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='tb';b.className='card';b.style.cssText='margin:0 12px 10px;max-width:696px;margin-inline:auto;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center;justify-content:space-between';document.querySelector('main').before(b)}
+  b.innerHTML='<span>'+(s.k=='expired'?'\u26d4 Trial ended \u2013 read-only.':'\u23f3 Trial ends in '+s.d+' day'+(s.d>1?'s':'')+'.')+'</span><button class="btn sm" style="margin:0" onclick="go(\'set\')">Subscribe</button>'}
+function acctHtml(){if(!ACCT||viewing)return '';const s=acctState(ACCT),pr=prices();
+  let h='<div class="card"><h3>Account &amp; subscription</h3><div>'+s.t+'</div><div class="mu">'+esc(auth.currentUser.email)+'</div>';
+  if(!isAdm){
+    const op=payOpen||s.k=='expired'||(s.k=='trial'&&s.d<=7)||(s.k=='paid'&&s.left<7*864e5);
+    h+='<details'+(op?' open':'')+' style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Choose a plan &amp; pay</summary><div style="margin-top:8px">';
+    h+=Object.keys(pr).map(k=>'<button class="btn '+(k==pick?'':'s')+' sm" onclick="pickPlan('+k+')">'+(PL[k]||k+' days')+' \u00b7 '+money(pr[k])+'</button>').join('');
+    if(CFG.qr&&String(CFG.qr).indexOf('data:image/')==0){
+      h+='<div style="text-align:center;margin:10px 0"><div class="mu">Scan &amp; pay <b>'+money(pr[pick])+'</b> for '+(PL[pick]||pick+' days')+'</div><img src="'+CFG.qr+'" alt="UPI QR" style="width:220px;max-width:70%;border-radius:12px;background:#fff;padding:6px;margin-top:6px">'+(CFG.upi?'<div class="mu">UPI ID: <b>'+esc(CFG.upi)+'</b></div>':'')+'</div><label>UPI reference / UTR number (after paying)</label><input id="r_ref"><button class="btn" onclick="sendPayReq()">I have paid \u2013 notify admin</button><div class="mu">Your plan starts once the admin confirms your payment.</div>'}
+    else h+='<div class="mu" style="margin-top:8px">Payment details are not set up yet. <a style="color:var(--pr)" target="_blank" rel="noopener" href="https://wa.me/'+OWNER_WHATSAPP+'">Contact us on WhatsApp</a>.</div>';
+    h+='</div></details>';
+    if(MYREQ.length)h+='<div style="margin-top:8px"><b>Your payment requests</b>'+MYREQ.slice(0,5).map(r=>'<div class="mu">'+fmtD(r.at)+' \u00b7 '+(PL[r.days]||r.days+' days')+' \u00b7 '+money(r.amount)+' \u00b7 <span class="tag'+(r.status=='rejected'?' r':'')+'">'+esc(r.status)+'</span></div>').join('')+'</div>';
+    if(adminErr)h+='<div class="mu" style="color:var(--red)">Admin check failed: '+esc(adminErr)+'</div>';
+  }
+  return h+'<div class="mu" style="margin-top:6px">Your ID: '+uid+'</div><button class="btn s sm" onclick="acctRefresh()">Refresh status</button><button class="btn s sm" onclick="doSignOut()">Sign out</button></div>'}
+async function loadMine(){const q=await getDocs(query(collection(db,'payRequests'),where('uid','==',uid)));MYREQ=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0))}
+W.pickPlan=k=>{pick=k;payOpen=true;W.render()};
+W.sendPayReq=async()=>{const ref=$('r_ref').value.trim();if(!ref){W.alert('Enter the UPI reference / UTR number');return}
+  try{await addDoc(collection(db,'payRequests'),{uid,email:auth.currentUser.email,days:+pick,amount:+prices()[pick]||0,ref,at:serverTimestamp(),status:'pending'});await loadMine();payOpen=true;W.alert('Request sent. You will be activated after the admin confirms.');W.render()}catch(e){W.alert('Could not send: '+(e.code||e.message))}};
+W.acctRefresh=async()=>{try{ACCT=(await getDoc(doc(db,'users',uid))).data();if(!isAdm)await loadMine();updStrip();W.render();W.alert('Status updated')}catch(e){W.alert('Could not refresh: '+(e.code||e.message))}};
+W.doSignOut=()=>signOut(auth).then(()=>{try{localStorage.removeItem('tm1')}catch(e){}location.reload()});
+const _vs=W.viewSet;W.viewSet=()=>acctHtml()+_vs();
 
-let AP=[],payFor='',viewing=null,ownD=null,dataUid=null;
-W.PRICES=PRICES;
-const fmtD=t=>t?new Date(t.toMillis?t.toMillis():t).toLocaleDateString('en-GB'):'-';
-const norm=d=>{d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.expenses||[];d.bookings=d.bookings||[];d.bookings.forEach(b=>{b.status=b.status||'Confirmed'});return d};
+/* ---------- admin portal ---------- */
 async function loadUsers(){const q=await getDocs(collection(db,'users'));US=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0))}
-async function loadAdmin(){await loadUsers();const q=await getDocs(collection(db,'payments'));AP=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0))}
-function status(u){const now=Date.now(),te=u.trialEndsAt?.toMillis?.()||0,pu=u.paidUntil?.toMillis?.()||0;if(pu>now)return['Paid till '+fmtD(u.paidUntil),'tag'];if(te>now)return['Trial till '+fmtD(u.trialEndsAt),'tag'];return['Expired','tag r']}
-function payForm(u){const L={30:'30 days',60:'60 days',365:'1 year (365 days)'};return '<div class="card" style="margin:8px 0"><label>Plan</label><select id="a_plan" onchange="document.getElementById(\'a_amt\').value=PRICES[this.value]||\'\'">'+Object.keys(PRICES).map(k=>'<option value="'+k+'">'+(L[k]||k+' days')+'</option>').join('')+'</select><label>Amount received (\u20b9)</label><input id="a_amt" type="number" value="'+(PRICES[Object.keys(PRICES)[0]]||'')+'"><label>UPI reference / note</label><input id="a_ref"><button class="btn" onclick="confirmPay(\''+u.id+'\')">Confirm payment</button><button class="btn s" onclick="payFor=\'\';render()">Cancel</button></div>'}
+async function loadAdmin(){await loadUsers();
+  const p=await getDocs(collection(db,'payments'));AP=p.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0));
+  const r=await getDocs(collection(db,'payRequests'));REQ=r.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0))}
+function ustatus(u){const now=Date.now(),te=u.trialEndsAt?.toMillis?.()||0,pu=u.paidUntil?.toMillis?.()||0;if(pu>now)return['Paid till '+fmtD(pu),'tag'];if(te>now)return['Trial till '+fmtD(te),'tag'];return['Expired','tag r']}
+function payForm(u){const pr=prices(),ks=Object.keys(pr);return '<div class="card" style="margin:8px 0"><label>Plan</label><select id="a_plan" onchange="document.getElementById(\'a_amt\').value=PRICES[this.value]||\'\'">'+ks.map(k=>'<option value="'+k+'">'+(PL[k]||k+' days')+'</option>').join('')+'</select><label>Amount received (\u20b9)</label><input id="a_amt" type="number" value="'+(pr[ks[0]]||'')+'"><label>UPI reference / note</label><input id="a_ref"><button class="btn" onclick="confirmPay(\''+u.id+'\')">Confirm payment</button><button class="btn s" onclick="admCancel()">Cancel</button></div>'}
+W.admPay=id=>{payFor=id;W.render()};W.admCancel=()=>{payFor='';W.render()};
 W.viewAdm=function(){if(!isAdm)return '';const m=new Date().toISOString().slice(0,7);let tot=0,mon=0,pd=0,tr=0,ex=0;
-AP.forEach(p=>{tot+=p.amount||0;if(p.at&&new Date(p.at.toMillis()).toISOString().slice(0,7)==m)mon+=p.amount||0});
-US.forEach(u=>{const k=status(u)[0][0];if(k=='P')pd++;else if(k=='T')tr++;else ex++});
-let h='<div class="card"><h3>\ud83d\udc51 Admin dashboard</h3><div class="stats"><div>Customers<b>'+US.length+'</b></div><div>Paid<b>'+pd+'</b></div><div>On trial<b>'+tr+'</b></div><div>Expired<b>'+ex+'</b></div><div>Collected this month<b>'+money(mon)+'</b></div><div>Total collected<b>'+money(tot)+'</b></div></div></div><div class="card"><h3>Customers</h3>';
-US.forEach(u=>{const st=status(u);h+='<div class="item"><b>'+esc(u.email)+'</b> <span class="'+st[1]+'">'+st[0]+'</span><div class="mu">Joined '+fmtD(u.createdAt)+'</div>'+(payFor==u.id?payForm(u):'<button class="btn sm" onclick="payFor=\''+u.id+'\';render()">Mark paid</button>')+'<button class="btn s sm" onclick="openCustomer(\''+u.id+'\')">Open their data</button><button class="btn s sm" onclick="adminReset(\''+u.id+'\')">Send password reset</button><button class="btn d sm" onclick="adminClear(\''+u.id+'\')">Clear paid</button></div>'});
-h+='</div><div class="card"><h3>Recent payments</h3><div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Ref</th></tr>'+(AP.length?AP.slice(0,30).map(p=>'<tr><td>'+fmtD(p.at)+'</td><td>'+esc(p.email)+'</td><td>'+p.days+' d</td><td>'+money(p.amount)+'</td><td>'+esc(p.ref||'')+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No payments yet</td></tr>')+'</table></div></div>';return h};
-W.confirmPay=async id=>{const days=+$('a_plan').value,amt=Number($('a_amt').value)||0,u=US.find(x=>x.id==id),base=Math.max(Date.now(),u.paidUntil?.toMillis?.()||0,u.trialEndsAt?.toMillis?.()||0);
-try{await updateDoc(doc(db,'users',id),{paidUntil:Timestamp.fromMillis(base+days*864e5)});await addDoc(collection(db,'payments'),{uid:id,email:u.email,days,amount:amt,ref:$('a_ref').value.trim(),at:serverTimestamp(),by:auth.currentUser.email});payFor='';await loadAdmin();W.render();W.alert('Marked paid for '+u.email)}catch(e){W.alert('Failed: '+(e.code||e.message))}};
+  AP.forEach(p=>{tot+=p.amount||0;if(p.at&&new Date(p.at.toMillis()).toISOString().slice(0,7)==m)mon+=p.amount||0});
+  US.forEach(u=>{const k=ustatus(u)[0][0];if(k=='P')pd++;else if(k=='T')tr++;else ex++});
+  const pend=REQ.filter(r=>r.status=='pending'),pr=prices();let h='';
+  h+='<div class="card"><h3>\ud83d\udc51 Admin dashboard</h3><div class="stats"><div>Customers<b>'+US.length+'</b></div><div>Paid<b>'+pd+'</b></div><div>On trial<b>'+tr+'</b></div><div>Expired<b>'+ex+'</b></div><div>Collected this month<b>'+money(mon)+'</b></div><div>Total collected<b>'+money(tot)+'</b></div></div></div>';
+  h+='<div class="card"><h3>Payment requests ('+pend.length+')</h3>'+(pend.length?pend.map(r=>'<div class="item"><b>'+esc(r.email)+'</b><div class="mu">'+fmtD(r.at)+' \u00b7 '+(PL[r.days]||r.days+' days')+' \u00b7 '+money(r.amount)+' \u00b7 Ref: '+esc(r.ref)+'</div><button class="btn sm" onclick="approveReq(\''+r.id+'\')">Approve &amp; activate</button><button class="btn d sm" onclick="rejectReq(\''+r.id+'\')">Reject</button></div>').join(''):'<div class="empty">No pending requests</div>')+'<div class="mu">Check your UPI app for the matching amount and reference before approving.</div></div>';
+  h+='<div class="card"><h3>Payment settings</h3><label>Your UPI ID</label><input id="p_upi" value="'+esc(CFG.upi||'')+'"><label>UPI QR image</label><input type="file" accept="image/*" onchange="admQR(this)">'+(CFG.qr?'<img src="'+CFG.qr+'" alt="QR" style="width:140px;border-radius:10px;background:#fff;padding:4px;margin-top:6px;display:block">':'')+'<div class="row"><div><label>30 days \u20b9</label><input id="p_30" type="number" value="'+(pr[30]||'')+'"></div><div><label>60 days \u20b9</label><input id="p_60" type="number" value="'+(pr[60]||'')+'"></div></div><label>1 year \u20b9</label><input id="p_365" type="number" value="'+(pr[365]||'')+'"><button class="btn" onclick="saveCfgBtn()">Save payment settings</button></div>';
+  h+='<div class="card"><h3>Customers</h3>';
+  US.forEach(u=>{const st=ustatus(u);h+='<div class="item"><b>'+esc(u.email)+'</b> <span class="'+st[1]+'">'+st[0]+'</span><div class="mu">Joined '+fmtD(u.createdAt)+'</div>'+(payFor==u.id?payForm(u):'<button class="btn sm" onclick="admPay(\''+u.id+'\')">Mark paid</button>')+'<button class="btn s sm" onclick="openCustomer(\''+u.id+'\')">Open their data</button><button class="btn s sm" onclick="adminReset(\''+u.id+'\')">Send password reset</button><button class="btn d sm" onclick="adminClear(\''+u.id+'\')">Clear paid</button></div>'});
+  h+='</div><div class="card"><h3>Recent payments</h3><div class="wrap"><table><tr><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Ref</th></tr>'+(AP.length?AP.slice(0,30).map(p=>'<tr><td>'+fmtD(p.at)+'</td><td>'+esc(p.email)+'</td><td>'+p.days+' d</td><td>'+money(p.amount)+'</td><td>'+esc(p.ref||'')+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">No payments yet</td></tr>')+'</table></div></div>';
+  return h};
+async function grant(id,days,amt,ref,email){const u=US.find(x=>x.id==id)||{},base=Math.max(Date.now(),u.paidUntil?.toMillis?.()||0,u.trialEndsAt?.toMillis?.()||0);
+  await updateDoc(doc(db,'users',id),{paidUntil:Timestamp.fromMillis(base+days*864e5)});
+  await addDoc(collection(db,'payments'),{uid:id,email,days,amount:amt,ref,at:serverTimestamp(),by:auth.currentUser.email})}
+W.confirmPay=async id=>{const u=US.find(x=>x.id==id);try{await grant(id,+$('a_plan').value,Number($('a_amt').value)||0,$('a_ref').value.trim(),u.email);payFor='';await loadAdmin();W.render();W.alert('Marked paid for '+u.email)}catch(e){W.alert('Failed: '+(e.code||e.message))}};
+W.approveReq=async rid=>{const r=REQ.find(x=>x.id==rid);try{await grant(r.uid,r.days,r.amount,r.ref,r.email);await updateDoc(doc(db,'payRequests',rid),{status:'approved'});await loadAdmin();W.render();W.alert('Approved. '+r.email+' is active.')}catch(e){W.alert('Failed: '+(e.code||e.message))}};
+W.rejectReq=async rid=>{try{await updateDoc(doc(db,'payRequests',rid),{status:'rejected'});await loadAdmin();W.render()}catch(e){W.alert('Failed: '+(e.code||e.message))}};
 W.adminClear=async id=>{try{await updateDoc(doc(db,'users',id),{paidUntil:null});await loadAdmin();W.render()}catch(e){W.alert('Failed: '+(e.code||e.message))}};
 W.adminReset=async id=>{const u=US.find(x=>x.id==id);try{await sendPasswordResetEmail(auth,u.email);W.alert('Password reset email sent to '+u.email)}catch(e){W.alert('Failed: '+msg(e))}};
+async function saveCfg(){const u=$('p_upi');if(u){CFG.upi=u.value.trim();CFG.prices={30:+$('p_30').value||0,60:+$('p_60').value||0,365:+$('p_365').value||0}}
+  try{await setDoc(doc(db,'config','payment'),CFG)}catch(e){W.alert('Could not save: '+(e.code||e.message))}}
+W.saveCfgBtn=async()=>{await saveCfg();W.render();W.alert('Payment settings saved')};
+W.admQR=i=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=async()=>{const k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);CFG.qr=c.toDataURL('image/png');await saveCfg();W.render();W.alert('QR saved')};im.onerror=()=>W.alert('That image could not be read');im.src=r.result};r.readAsDataURL(f)};
 function vbanner(){let b=$('vb');if(!viewing){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='vb';b.className='card';b.style.cssText='margin:0 12px 12px;max-width:696px;margin-inline:auto;border-color:var(--red)';document.querySelector('main').before(b)}b.innerHTML='<div>\ud83d\udd0e Managing <b>'+esc(viewing.email)+'</b>. Changes are saved to their account.</div><button class="btn" id="vb_x">Back to my admin</button>';$('vb_x').onclick=W.closeCustomer}
-W.openCustomer=async id=>{try{const u=US.find(x=>x.id==id),ds=await getDoc(doc(db,'users',id,'data','main'));if(!ownD)ownD=W.D;viewing=u;dataUid=id;ro=false;W.D=norm(ds.exists()?JSON.parse(ds.data().json):{cars:[],drivers:[],bookings:[],expenses:[]});W.tab='book';vbanner();W.render()}catch(e){W.alert('Could not open: '+(e.code||e.message))}};
+W.openCustomer=async id=>{try{const u=US.find(x=>x.id==id),ds=await getDoc(doc(db,'users',id,'data','main'));if(!ownD)ownD=W.D;viewing=u;dataUid=id;ro=false;W.D=norm(ds.exists()?JSON.parse(ds.data().json):{cars:[],drivers:[],bookings:[],expenses:[]});W.tab='cal';vbanner();W.render()}catch(e){W.alert('Could not open: '+(e.code||e.message))}};
 W.closeCustomer=()=>{viewing=null;dataUid=uid;W.D=ownD;ownD=null;vbanner();W.tab='adm';W.render()};
+
+/* ---------- saving, backup ---------- */
 async function push(){try{await setDoc(doc(db,'users',dataUid||uid,'data','main'),{json:JSON.stringify(W.D),updatedAt:serverTimestamp()})}catch(e){W.alert('Could not save to the cloud ('+(e.code||'error')+'). Check your internet or subscription.')}}
 W.save=function(){if(!uid)return;if(ro){W.alert('Trial ended. Subscribe to save changes.');return}clearTimeout(timer);timer=setTimeout(push,600)};
 W.dlBackup=function(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(W.D)],{type:'application/json'}));a.download='transport-backup-'+W.today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 
+/* ---------- home-screen name and icon follow the business name ---------- */
+function mkIcon(n,sz,lg){return new Promise(res=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,sz,sz);g.addColorStop(0,'#0f172a');g.addColorStop(.6,'#1d4ed8');g.addColorStop(1,'#06b6d4');x.fillStyle=g;x.fillRect(0,0,sz,sz);
+  const fin=()=>res(c.toDataURL('image/png')),txt=()=>{x.fillStyle='#fff';x.font='bold '+Math.round(sz*.5)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((n.trim()[0]||'T').toUpperCase(),sz/2,sz*.53);fin()};
+  if(lg&&String(lg).indexOf('data:image/')==0){const im=new Image();im.onload=()=>{x.fillStyle='#fff';x.fillRect(sz*.1,sz*.1,sz*.8,sz*.8);const k=Math.min(sz*.7/im.width,sz*.7/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k);fin()};im.onerror=txt;im.src=lg}else txt()})}
+async function brand(){if(!uid||viewing)return;const n=W.bn(),lg=(W.S()||{}).logo||'',k=n+'|'+lg.length;if(k===lastBr)return;lastBr=k;
+  document.title=n;let m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.appendChild(m)}m.content=n.slice(0,24);
+  try{const [i1,i2]=await Promise.all([mkIcon(n,192,lg),mkIcon(n,512,lg)]),base=location.href.split('#')[0].split('?')[0];
+    const mf={name:n,short_name:n.slice(0,12),start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#0f172a',theme_color:'#1d4ed8',icons:[{src:i1,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i2,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
+    document.querySelectorAll('link[rel="manifest"]').forEach(l=>l.remove());const l=document.createElement('link');l.rel='manifest';l.href=url;document.head.appendChild(l);
+    document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(x=>x.href=i1)}catch(e){}}
+const _r=W.render;W.render=function(){_r();brand()};
+
+/* ---------- sign-in flow ---------- */
 onAuthStateChanged(auth,async u=>{
-  if(!u){uid=null;const b=$('tb');if(b)b.remove();showGate();return}
-  uid=u.uid;gate.style.display='grid';gate.textContent='Loading your data…';
+  if(!u){uid=null;ACCT=null;isAdm=false;viewing=null;['tb','vb'].forEach(i=>{const b=$(i);if(b)b.remove()});showGate();return}
+  uid=u.uid;dataUid=uid;gate.style.display='grid';gate.textContent='Loading your data\u2026';
   try{
     const ur=doc(db,'users',uid);let s=await getDoc(ur);
     if(!s.exists()){await setDoc(ur,{email:u.email,createdAt:serverTimestamp(),trialEndsAt:Timestamp.fromMillis(Date.now()+TRIAL_DAYS*864e5)});s=await getDoc(ur)}
+    ACCT=s.data();adminErr='';
     try{isAdm=(await getDoc(doc(db,'admins',uid))).exists()}catch(e){isAdm=false;adminErr=e.code||e.message}
-    if(isAdm){try{await loadAdmin()}catch(e){}dataUid=uid}
+    try{const c=await getDoc(doc(db,'config','payment'));CFG=c.exists()?c.data():{}}catch(e){CFG={}}
+    if(isAdm){try{await loadAdmin()}catch(e){adminErr=adminErr||('admin data: '+(e.code||e.message))}}else{try{await loadMine()}catch(e){}}
     const ds=await getDoc(doc(db,'users',uid,'data','main'));
-    const d=ds.exists()?JSON.parse(ds.data().json):{cars:[],drivers:[],bookings:[],expenses:[]};
-    d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.expenses||[];d.bookings.forEach(b=>{b.status=b.status||'Confirmed'});
-    W.D=d;setBanner(s.data());if(isAdm&&!W.tabs.some(t=>t[0]=='adm')){W.tabs.push(['adm','\ud83d\udc51','Admin']);W.IC.adm='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'}
-    if(d.settings.name===W.BRAND.name)W.tab='set';
+    const d=norm(ds.exists()?JSON.parse(ds.data().json):{cars:[],drivers:[],bookings:[],expenses:[]});
+    W.D=d;
+    if(isAdm&&!W.tabs.some(t=>t[0]=='adm')){W.tabs.push(['adm','\ud83d\udc51','Admin']);W.IC.adm='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'}
+    updStrip();
+    W.tab=d.settings.name===W.BRAND.name?'set':'cal';
     gate.style.display='none';W.render();
   }catch(e){showGate('Could not load: '+(e.code||e.message))}
 });
