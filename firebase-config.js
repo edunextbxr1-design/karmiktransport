@@ -9,4 +9,4 @@ apiKey: "AIzaSyDssC_wretGrtHb2W_UjngQpaEGejKT_-4",
 };
 export const TRIAL_DAYS = 10;                 // free trial length
 export const PAY_LINK = "";                   // your Razorpay payment link / page (optional)
-export const OWNER_WHATSAPP = "91XXXXXXXXXX"; // your WhatsApp number with country code, for "Subscribe" help
+export const OWNER_WHATSAPP = "919939056259"; // your WhatsApp number with country code, for "Subscribe" help
