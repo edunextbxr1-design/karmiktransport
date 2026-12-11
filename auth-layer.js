@@ -1,8 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=4';
-import {PRICES} from './plans.js?v=4';
+import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=5';
+import {PRICES} from './plans.js?v=5';
 
 const W=window,app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),gate=document.getElementById('gate');
 const $=id=>document.getElementById(id);
@@ -17,7 +17,7 @@ const norm=d=>{d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.
 /* ---------- login screen ---------- */
 function showGate(note){
   gate.style.display='grid';
-  gate.innerHTML='<div class="card" style="width:min(92vw,380px);color:var(--tx)"><h3 style="font-size:20px">\ud83d\ude96 Transport Manager</h3><div class="mu" style="margin-bottom:6px">Trips, fleet, drivers and billing in one app.<br>Free for '+TRIAL_DAYS+' days, then plans from '+money(PRICES[30])+' per month.</div><label>Email</label><input id="g_em" type="email" autocomplete="email"><label>Password</label><input id="g_pw" type="password" autocomplete="current-password"><div id="g_msg" class="mu" style="color:var(--red);margin-top:8px">'+(note||'')+'</div><button class="btn" id="g_in">Sign in</button><button class="btn s" id="g_up">Start free trial</button><div style="margin-top:10px"><a href="#" id="g_fp" class="mu">Forgot password?</a></div></div>';
+  gate.innerHTML='<div class="card" style="width:min(92vw,380px);color:var(--tx)"><h3 style="font-size:20px">\ud83d\ude96 Transport Manager</h3><div class="mu" style="margin-bottom:6px">Trips, fleet, drivers and billing in one app.<br>Free for '+TRIAL_DAYS+' days, then plans from '+money(PRICES[30])+' per month.</div><label>Email</label><input id="g_em" type="email" autocomplete="email"><label>Password</label><input id="g_pw" type="password" autocomplete="current-password"><div id="g_msg" class="mu" style="color:var(--red);margin-top:8px">'+(note||'')+'</div><button class="btn" id="g_in">Sign in</button><button class="btn s" id="g_up">Start free trial</button><div style="margin-top:10px"><a href="#" id="g_fp" class="mu">Forgot password?</a></div><div class="mu" style="margin-top:14px;font-size:11px;text-align:center">Designed &amp; developed by Ira Education &amp; IT Solutions Pvt. Ltd.</div></div>';
   const go=async f=>{$('g_msg').textContent='';try{await f(auth,$('g_em').value.trim(),$('g_pw').value)}catch(e){$('g_msg').textContent=msg(e)}};
   $('g_in').onclick=()=>go(signInWithEmailAndPassword);
   $('g_up').onclick=()=>go(createUserWithEmailAndPassword);
@@ -101,13 +101,26 @@ W.dlBackup=function(){const a=document.createElement('a');a.href=URL.createObjec
 function mkIcon(n,sz,lg){return new Promise(res=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,sz,sz);g.addColorStop(0,'#0f172a');g.addColorStop(.6,'#1d4ed8');g.addColorStop(1,'#06b6d4');x.fillStyle=g;x.fillRect(0,0,sz,sz);
   const fin=()=>res(c.toDataURL('image/png')),txt=()=>{x.fillStyle='#fff';x.font='bold '+Math.round(sz*.5)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((n.trim()[0]||'T').toUpperCase(),sz/2,sz*.53);fin()};
   if(lg&&String(lg).indexOf('data:image/')==0){const im=new Image();im.onload=()=>{x.fillStyle='#fff';x.fillRect(sz*.1,sz*.1,sz*.8,sz*.8);const k=Math.min(sz*.7/im.width,sz*.7/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k);fin()};im.onerror=txt;im.src=lg}else txt()})}
+let brTries=0;
 async function brand(){if(!uid||viewing)return;const n=W.bn(),lg=(W.S()||{}).logo||'',k=n+'|'+lg.length;if(k===lastBr)return;lastBr=k;
   document.title=n;let m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.appendChild(m)}m.content=n.slice(0,24);
-  try{const [i1,i2]=await Promise.all([mkIcon(n,192,lg),mkIcon(n,512,lg)]),base=location.href.split('#')[0].split('?')[0];
-    const mf={name:n,short_name:n.slice(0,12),start_url:base,scope:base.replace(/[^/]*$/,''),display:'standalone',background_color:'#0f172a',theme_color:'#1d4ed8',icons:[{src:i1,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i2,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
-    const url=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
-    document.querySelectorAll('link[rel="manifest"]').forEach(l=>l.remove());const l=document.createElement('link');l.rel='manifest';l.href=url;document.head.appendChild(l);
-    document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(x=>x.href=i1)}catch(e){}}
+  /* Android install name/icon: keep the static manifest unless a custom one is served by our service worker AND verified */
+  try{
+    if(!('serviceWorker' in navigator)||!W.caches){return}
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller){lastBr='';return}
+    const [i1,i2]=await Promise.all([mkIcon(n,192,lg),mkIcon(n,512,lg)]);
+    const c=await caches.open('tm-brand'),U=f=>new URL(f,location.href).href,blob=async d=>(await fetch(d)).blob();
+    await c.put(U('brand-192.png'),new Response(await blob(i1),{headers:{'Content-Type':'image/png'}}));
+    await c.put(U('brand-512.png'),new Response(await blob(i2),{headers:{'Content-Type':'image/png'}}));
+    const base=new URL('./',location.href).href;
+    const mf={name:n,short_name:n.slice(0,12),id:base,start_url:base,scope:base,display:'standalone',background_color:'#0f172a',theme_color:'#1d4ed8',icons:[{src:'brand-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'brand-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'brand-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};
+    await c.put(U('brand-manifest.json'),new Response(JSON.stringify(mf),{headers:{'Content-Type':'application/manifest+json'}}));
+    const t=await fetch('brand-manifest.json?v='+Date.now());const j=await t.json();const ic=await fetch('brand-192.png?v='+Date.now());
+    if(j.name!==n||!t.ok||!ic.ok)throw 0;
+    const l=document.querySelector('link[rel="manifest"]');if(l)l.href='brand-manifest.json?v='+Date.now();
+    document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(x=>x.href=i1)
+  }catch(e){if(++brTries<3)lastBr=''}}
 const _r=W.render;W.render=function(){_r();brand()};
 
 /* ---------- sign-in flow ---------- */
@@ -127,6 +140,6 @@ onAuthStateChanged(auth,async u=>{
     if(isAdm&&!W.tabs.some(t=>t[0]=='adm')){W.tabs.push(['adm','\ud83d\udc51','Admin']);W.IC.adm='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'}
     updStrip();
     W.tab=d.settings.name===W.BRAND.name?'set':'cal';
-    gate.style.display='none';W.render();
+    gate.style.display='none';W.render();setTimeout(()=>{if(!viewing&&W.dailyPopup)W.dailyPopup()},500);
   }catch(e){showGate('Could not load: '+(e.code||e.message))}
 });
