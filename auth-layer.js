@@ -1,8 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=5';
-import {PRICES} from './plans.js?v=5';
+import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=6';
+import {PRICES} from './plans.js?v=6';
 
 const W=window,app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),gate=document.getElementById('gate');
 const $=id=>document.getElementById(id);
@@ -15,13 +15,35 @@ const PL={30:'30 days',60:'60 days',365:'1 year'};
 const norm=d=>{d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.expenses||[];d.bookings=d.bookings||[];d.cars=d.cars||[];d.drivers=d.drivers||[];d.bookings.forEach(b=>{b.status=b.status||'Confirmed'});return d};
 
 /* ---------- login screen ---------- */
-function showGate(note){
+function gateCss(){if($('lg_css'))return;const st=document.createElement('style');st.id='lg_css';st.textContent=`
+#gate{background:linear-gradient(160deg,#0b1220 0%,#1d4ed8 62%,#06b6d4 100%)!important;place-items:center!important;overflow:auto;padding:24px 0}
+.lg{width:min(92vw,380px);text-align:center;color:#fff;margin:auto}
+.lg-logo{width:88px;height:88px;margin:0 auto 14px;border-radius:26px;background:rgba(255,255,255,.18);display:grid;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.lg-logo svg{width:48px;height:48px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:8px;box-sizing:border-box}
+.lg h1{margin:0;font-size:27px;font-weight:800;line-height:1.2;word-break:break-word}
+.lg-sub{opacity:.85;margin:6px 0 20px;font-size:14px}
+.lg-card{background:#fff;color:#0f1b33;border-radius:22px;padding:18px 18px 16px;text-align:left;box-shadow:0 22px 50px rgba(2,8,23,.38)}
+.lg-card label{display:block;font-size:12px;font-weight:600;color:#5b6b85;margin:12px 0 5px}
+.lg-card input{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #dfe6f2;border-radius:12px;font-size:16px;background:#f8fafc;color:#0f1b33}
+.lg-card input:focus{outline:none;border-color:#2563eb;background:#fff}
+.lg-pw{position:relative}.lg-pw input{padding-right:46px}.lg-pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;padding:8px;cursor:pointer}
+.lg-btn{width:100%;margin-top:16px;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2563eb,#4f46e5);box-shadow:0 8px 18px rgba(37,99,235,.35);cursor:pointer}
+.lg-msg{min-height:18px;margin-top:8px;font-size:13px;color:#e11d48}
+.lg-link{display:block;text-align:center;margin-top:12px;font-size:13px;color:#2563eb;text-decoration:none}
+.lg-new{margin-top:18px;font-size:13px;opacity:.9}.lg-new a{color:#fff;font-weight:700;text-decoration:underline}
+.lg-credit{margin-top:22px;font-size:11px;opacity:.7}`;document.head.appendChild(st)}
+function showGate(note,mode){
+  gateCss();mode=mode||'in';
+  let br=null;try{br=JSON.parse(localStorage.getItem('tm_brand')||'null')}catch(e){}
+  const name=(br&&br.n&&br.n!==W.BRAND.name)?br.n:'Transport Manager',lg=br&&br.lg&&String(br.lg).indexOf('data:image/')==0?br.lg:'';
   gate.style.display='grid';
-  gate.innerHTML='<div class="card" style="width:min(92vw,380px);color:var(--tx)"><h3 style="font-size:20px">\ud83d\ude96 Transport Manager</h3><div class="mu" style="margin-bottom:6px">Trips, fleet, drivers and billing in one app.<br>Free for '+TRIAL_DAYS+' days, then plans from '+money(PRICES[30])+' per month.</div><label>Email</label><input id="g_em" type="email" autocomplete="email"><label>Password</label><input id="g_pw" type="password" autocomplete="current-password"><div id="g_msg" class="mu" style="color:var(--red);margin-top:8px">'+(note||'')+'</div><button class="btn" id="g_in">Sign in</button><button class="btn s" id="g_up">Start free trial</button><div style="margin-top:10px"><a href="#" id="g_fp" class="mu">Forgot password?</a></div><div class="mu" style="margin-top:14px;font-size:11px;text-align:center">Designed &amp; developed by Ira Education &amp; IT Solutions Pvt. Ltd.</div></div>';
-  const go=async f=>{$('g_msg').textContent='';try{await f(auth,$('g_em').value.trim(),$('g_pw').value)}catch(e){$('g_msg').textContent=msg(e)}};
-  $('g_in').onclick=()=>go(signInWithEmailAndPassword);
-  $('g_up').onclick=()=>go(createUserWithEmailAndPassword);
-  $('g_fp').onclick=async ev=>{ev.preventDefault();try{await sendPasswordResetEmail(auth,$('g_em').value.trim());$('g_msg').style.color='var(--grn)';$('g_msg').textContent='Password reset email sent.'}catch(e){$('g_msg').textContent=msg(e)}};
+  gate.innerHTML='<div class="lg"><div class="lg-logo">'+(lg?'<img src="'+lg+'" alt="">':svg(CAR))+'</div><h1>'+esc(name)+'</h1><div class="lg-sub">'+(mode=='up'?'Create your account':'Sign in to continue')+'</div><div class="lg-card"><label>Email</label><input id="g_em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><label>Password</label><div class="lg-pw"><input id="g_pw" type="password" autocomplete="'+(mode=='up'?'new-password':'current-password')+'" placeholder="Password"><button type="button" id="g_eye" aria-label="Show password">\ud83d\udc41</button></div><div id="g_msg" class="lg-msg">'+esc(note||'')+'</div><button class="lg-btn" id="g_go">'+(mode=='up'?'Create account':'Sign in')+'</button>'+(mode=='up'?'':'<a href="#" id="g_fp" class="lg-link">Forgot password?</a>')+'</div><div class="lg-new">'+(mode=='up'?'Already have an account? <a href="#" id="g_sw">Sign in</a>':'New here? <a href="#" id="g_sw">Create an account</a>')+'</div><div class="lg-credit">Designed &amp; developed by Ira Education &amp; IT Solutions Pvt. Ltd.</div></div>';
+  const go=async()=>{$('g_msg').textContent='';$('g_msg').style.color='#e11d48';const b=$('g_go');b.disabled=true;try{await (mode=='up'?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,$('g_em').value.trim(),$('g_pw').value)}catch(e){$('g_msg').textContent=msg(e);b.disabled=false}};
+  $('g_go').onclick=go;$('g_pw').onkeydown=e=>{if(e.key=='Enter')go()};
+  $('g_eye').onclick=()=>{const p=$('g_pw');p.type=p.type=='password'?'text':'password'};
+  $('g_sw').onclick=ev=>{ev.preventDefault();showGate('',mode=='up'?'in':'up')};
+  const fp=$('g_fp');if(fp)fp.onclick=async ev=>{ev.preventDefault();try{await sendPasswordResetEmail(auth,$('g_em').value.trim());$('g_msg').style.color='#059669';$('g_msg').textContent='Password reset email sent. Check your inbox and spam.'}catch(e){$('g_msg').style.color='#e11d48';$('g_msg').textContent=msg(e)}};
 }
 
 /* ---------- account state, thin warning strip, Settings account card ---------- */
@@ -102,7 +124,7 @@ function mkIcon(n,sz,lg){return new Promise(res=>{const c=document.createElement
   const fin=()=>res(c.toDataURL('image/png')),txt=()=>{x.fillStyle='#fff';x.font='bold '+Math.round(sz*.5)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((n.trim()[0]||'T').toUpperCase(),sz/2,sz*.53);fin()};
   if(lg&&String(lg).indexOf('data:image/')==0){const im=new Image();im.onload=()=>{x.fillStyle='#fff';x.fillRect(sz*.1,sz*.1,sz*.8,sz*.8);const k=Math.min(sz*.7/im.width,sz*.7/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k);fin()};im.onerror=txt;im.src=lg}else txt()})}
 let brTries=0;
-async function brand(){if(!uid||viewing)return;const n=W.bn(),lg=(W.S()||{}).logo||'',k=n+'|'+lg.length;if(k===lastBr)return;lastBr=k;
+async function brand(){if(!uid||viewing)return;const n=W.bn(),lg=(W.S()||{}).logo||'',k=n+'|'+lg.length;if(k===lastBr)return;lastBr=k;try{localStorage.setItem('tm_brand',JSON.stringify({n,lg:lg.length<80000?lg:''}))}catch(e){}
   document.title=n;let m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.appendChild(m)}m.content=n.slice(0,24);
   /* Android install name/icon: keep the static manifest unless a custom one is served by our service worker AND verified */
   try{
