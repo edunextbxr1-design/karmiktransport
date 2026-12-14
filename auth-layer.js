@@ -1,8 +1,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,serverTimestamp,Timestamp,collection,getDocs,updateDoc,addDoc,query,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=6';
-import {PRICES} from './plans.js?v=6';
+import {firebaseConfig,TRIAL_DAYS,PAY_LINK,OWNER_WHATSAPP} from './firebase-config.js?v=7';
+import {PRICES} from './plans.js?v=7';
 
 const W=window,app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),gate=document.getElementById('gate');
 const $=id=>document.getElementById(id);
@@ -18,9 +18,9 @@ const norm=d=>{d.settings=Object.assign({},W.BRAND,d.settings||{});d.expenses=d.
 function gateCss(){if($('lg_css'))return;const st=document.createElement('style');st.id='lg_css';st.textContent=`
 #gate{background:linear-gradient(160deg,#0b1220 0%,#1d4ed8 62%,#06b6d4 100%)!important;place-items:center!important;overflow:auto;padding:24px 0}
 .lg{width:min(92vw,380px);text-align:center;color:#fff;margin:auto}
-.lg-logo{width:88px;height:88px;margin:0 auto 14px;border-radius:26px;background:rgba(255,255,255,.18);display:grid;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.lg-logo{width:88px;height:88px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.28);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
 .lg-logo svg{width:48px;height:48px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lg-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:8px;box-sizing:border-box}
+.lg-logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff;box-sizing:border-box}
 .lg h1{margin:0;font-size:27px;font-weight:800;line-height:1.2;word-break:break-word}
 .lg-sub{opacity:.85;margin:6px 0 20px;font-size:14px}
 .lg-card{background:#fff;color:#0f1b33;border-radius:22px;padding:18px 18px 16px;text-align:left;box-shadow:0 22px 50px rgba(2,8,23,.38)}
@@ -122,7 +122,7 @@ W.dlBackup=function(){const a=document.createElement('a');a.href=URL.createObjec
 /* ---------- home-screen name and icon follow the business name ---------- */
 function mkIcon(n,sz,lg){return new Promise(res=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,sz,sz);g.addColorStop(0,'#0f172a');g.addColorStop(.6,'#1d4ed8');g.addColorStop(1,'#06b6d4');x.fillStyle=g;x.fillRect(0,0,sz,sz);
   const fin=()=>res(c.toDataURL('image/png')),txt=()=>{x.fillStyle='#fff';x.font='bold '+Math.round(sz*.5)+'px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((n.trim()[0]||'T').toUpperCase(),sz/2,sz*.53);fin()};
-  if(lg&&String(lg).indexOf('data:image/')==0){const im=new Image();im.onload=()=>{x.fillStyle='#fff';x.fillRect(sz*.1,sz*.1,sz*.8,sz*.8);const k=Math.min(sz*.7/im.width,sz*.7/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k);fin()};im.onerror=txt;im.src=lg}else txt()})}
+  if(lg&&String(lg).indexOf('data:image/')==0){const im=new Image();im.onload=()=>{x.save();x.beginPath();x.arc(sz/2,sz/2,sz*.4,0,Math.PI*2);x.clip();x.fillStyle='#fff';x.fillRect(0,0,sz,sz);const k=Math.max(sz*.8/im.width,sz*.8/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k);x.restore();fin()};im.onerror=txt;im.src=lg}else txt()})}
 let brTries=0;
 async function brand(){if(!uid||viewing)return;const n=W.bn(),lg=(W.S()||{}).logo||'',k=n+'|'+lg.length;if(k===lastBr)return;lastBr=k;try{localStorage.setItem('tm_brand',JSON.stringify({n,lg:lg.length<80000?lg:''}))}catch(e){}
   document.title=n;let m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.appendChild(m)}m.content=n.slice(0,24);
