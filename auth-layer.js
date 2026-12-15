@@ -116,7 +116,7 @@ W.closeCustomer=()=>{viewing=null;dataUid=uid;W.D=ownD;ownD=null;vbanner();W.tab
 
 /* ---------- saving, backup ---------- */
 async function push(){try{await setDoc(doc(db,'users',dataUid||uid,'data','main'),{json:JSON.stringify(W.D),updatedAt:serverTimestamp()})}catch(e){W.alert('Could not save to the cloud ('+(e.code||'error')+'). Check your internet or subscription.')}}
-W.save=function(){if(!uid)return;if(ro){W.alert('Trial ended. Subscribe to save changes.');return}clearTimeout(timer);timer=setTimeout(push,600)};
+W.save=function(){if(!uid)return;if(ro){W.alert('Trial ended. Subscribe to save changes.');return}clearTimeout(timer);timer=setTimeout(push,600);if(W.__afterSave)W.__afterSave()};
 W.dlBackup=function(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(W.D)],{type:'application/json'}));a.download='transport-backup-'+W.today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 
 /* ---------- home-screen name and icon follow the business name ---------- */
