@@ -88,6 +88,17 @@ nav button.on{background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(6,182,2
 .ab:active{transform:scale(.97)}select.ab{appearance:auto}
 .bl{font-size:14px;margin-top:4px;color:var(--tx)}
 .item{padding:14px 0}
+
+.agrid{grid-template-columns:repeat(3,1fr);gap:12px 10px}
+.arow{margin-top:14px}
+.b3{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 6px;border:0;border-radius:12px;font-weight:700;font-size:12.5px;font-family:inherit;color:#fff;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box;line-height:1;background:linear-gradient(180deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 0 var(--c3),0 7px 12px rgba(15,27,51,.22);text-shadow:0 1px 0 rgba(0,0,0,.28);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.b3:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 var(--c3),0 2px 4px rgba(15,27,51,.2)}
+.b3 svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
+select.b3{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;padding:0 4px}
+select.b3 option{color:#0f172a;text-shadow:none}
+.c-blue{--c1:#60a5fa;--c2:#2563eb;--c3:#1e40af}.c-green{--c1:#4ade80;--c2:#16a34a;--c3:#166534}.c-teal{--c1:#2dd4bf;--c2:#0d9488;--c3:#115e59}
+.c-amber{--c1:#fcd34d;--c2:#f59e0b;--c3:#b45309}.c-orange{--c1:#fdba74;--c2:#f97316;--c3:#c2410c}.c-violet{--c1:#c4b5fd;--c2:#7c3aed;--c3:#5b21b6}
+.c-slate{--c1:#94a3b8;--c2:#64748b;--c3:#334155}.c-red{--c1:#fb7185;--c2:#e11d48;--c3:#9f1239}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -712,7 +723,7 @@ rows.push([G.length>1?'Grand total fare':'Fare',money(tf)]);rows.push(['Advance'
 pays.sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(p){rows.push(['Payment '+fd(p.date),money(p.amt)+' · received by '+p.by+(p.by=='Driver'&&drv(p.driverId)?' ('+drv(p.driverId).name+')':'')+(p.note?' · '+p.note:'')])});
 rows.push(['Total received',money(rc)]);rows.push(['Balance due',money(due)]);return rows}
 function bdPage(){var b=fb(bdId);if(!b){bkTab='list';return _vb12()}var s=S(),rows=bdRows(b),m=bookingMsgs(b);
-return '<div class="noprint"><button class="btn s" onclick="bkTab=\'list\';render()">← Back</button><a class="btn w" target="_blank" rel="noopener" href="'+m.c+'">Send confirmation on WhatsApp</a><button class="btn s" onclick="bdPdf()">⬇ Download PDF</button>'+(window.__cloud?'<button class="btn s" onclick="window.print()">🖨 Print</button>':'')+'</div><div class="card inv">'+(s.logo&&String(s.logo).indexOf('data:image/')==0?'<img src="'+s.logo+'" alt="logo" style="width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;margin-bottom:6px">':'')+'<h2>'+esc(bn())+'</h2><div class="mu">'+esc(s.addr||'')+'</div><div class="mu">'+(s.phone?'Phone: '+esc(s.phone):'')+(s.gst?' · GSTIN: '+esc(s.gst):'')+'</div><hr><b>BOOKING DETAILS</b><table>'+rows.map(function(r,i){var last=i>=rows.length-2&&r[0]=='Balance due'||r[0]=='Total received';return '<tr><td class="mu">'+esc(r[0])+'</td><td>'+(last?'<b>'+esc(r[1])+'</b>':esc(r[1]))+'</td></tr>'}).join('')+'</table><p style="text-align:center;margin-bottom:0">'+esc(s.footer||'')+'</p></div>'}
+return '<div class="noprint"><button class="btn s" onclick="bkTab=\'list\';render()">← Back</button><button class="btn w" onclick="rcpOpen(\''+b.id+'\')">Send booking confirmation</button><button class="btn s" onclick="bdPdf()">⬇ Download PDF</button>'+(window.__cloud?'<button class="btn s" onclick="window.print()">🖨 Print</button>':'')+'</div><div class="card inv">'+(s.logo&&String(s.logo).indexOf('data:image/')==0?'<img src="'+s.logo+'" alt="logo" style="width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;margin-bottom:6px">':'')+'<h2>'+esc(bn())+'</h2><div class="mu">'+esc(s.addr||'')+'</div><div class="mu">'+(s.phone?'Phone: '+esc(s.phone):'')+(s.gst?' · GSTIN: '+esc(s.gst):'')+'</div><hr><b>BOOKING DETAILS</b><table>'+rows.map(function(r,i){var last=i>=rows.length-2&&r[0]=='Balance due'||r[0]=='Total received';return '<tr><td class="mu">'+esc(r[0])+'</td><td>'+(last?'<b>'+esc(r[1])+'</b>':esc(r[1]))+'</td></tr>'}).join('')+'</table><p style="text-align:center;margin-bottom:0">'+esc(s.footer||'')+'</p></div>'}
 async function bdPdf(){try{if(!window.jspdf){await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js')}
 var b=fb(bdId),s=S(),rows=bdRows(b).map(function(r){return [r[0],String(r[1]).replace(/₹/g,'Rs. ')]}),doc=new jspdf.jsPDF({unit:'mm',format:'a4'});
 doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text(bn(),14,16);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text([s.addr||'',(s.phone?'Phone: '+s.phone:'')+(s.gst?'  GSTIN: '+s.gst:'')].filter(Boolean),14,22);
@@ -778,8 +789,82 @@ L.forEach(function(b){var inner=bkItem(b);h+=del?'<div class="item" style="displ
 (function(){var X='Pick Up Date and Time||पिकअप तारीख और समय\nReturn Date and Time||वापसी तारीख और समय\nCustomer Name||ग्राहक का नाम\nCustomer Mobile No.||ग्राहक मोबाइल नं.\nVehicle: ||गाड़ी: \nFare : ||किराया : \nAdv. : ||एडवांस : \nLater : ||बाद में : \nDues : ||बकाया : \n Km)|| किमी)\nTap to hide options||विकल्प छिपाने के लिए दबाएँ\nTap for options||विकल्प देखने के लिए दबाएँ\nFully paid||पूरा भुगतान\nTap again to delete||हटाने के लिए फिर दबाएँ\nTap a trip to see the customer.||ग्राहक देखने के लिए ट्रिप दबाएँ।\nCustomer: ||ग्राहक: \nRefresh||रिफ्रेश\nCould not show this report||यह रिपोर्ट नहीं दिखा सके\nTry again||फिर कोशिश करें'.split('\n');X.forEach(function(l){var p=l.split('||');UI_SUB.push(p)});UI_SUB.sort(function(a,b){return b[0].length-a[0].length});UI_EX['Payment']='भुगतान';UI_EX['Trip']='ट्रिप';UI_EX['Driver']='ड्राइवर';UI_EX['Customer']='ग्राहक';UI_EX['Trip']='ट्रिप'})();
 render();
 </script>
+<script>
+/* ===== v14: compact 3D action buttons + Booking Receipt image ===== */
+function bi(p){return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+var BI={receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',doc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',inv:'<path d="M7 3h10l3 3v15H7z"/><path d="M10 11h7M10 15h7"/>',chat:'<rect x="3" y="4" width="18" height="12" rx="3"/><path d="M8 16v4l4-4"/>',fare:'<path d="M6 4h12M6 9h12M9 4c6 0 6 8 0 8H6l8 8"/>',cash:'<rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/>',bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',wallet:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7V6a2 2 0 0 1 2-2h10"/><circle cx="16" cy="13.5" r="1"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>'};
+function b3(col,ic,label,click){return '<button class="b3 c-'+col+'" onclick="'+click+'">'+bi(BI[ic])+'<span>'+label+'</span></button>'}
+function a3(col,ic,label,href){return '<a class="b3 c-'+col+'" target="_blank" rel="noopener" href="'+href+'">'+bi(BI[ic])+'<span>'+label+'</span></a>'}
+function drvBtns3(m,reg){return m.d?a3('teal','chat','Trip info',m.d)+a3('green','fare','Trip + fare',m.df):'<span class="mu">No driver assigned</span>'}
+function waBtns(b){var due=dueOf(b),i="'"+b.id+"'";
+var r1=b3('blue','receipt','Confirm','rcpOpen('+i+')')+b3('violet','doc','Details','bdOpen('+i+')')+b3('slate','inv','Invoice','openInv('+i+')');
+var r2=drvBtns3(bookingMsgs(b));
+var r3=due>0.5?b3('amber','cash','Collect','cpOpen('+i+')')+b3('orange','bell','Reminder','remind('+i+')'):'<span class="tag">Fully paid</span>';
+var r4=b3('green','check','Complete','doneMsg('+i+')')+b3('slate','edit','Edit',"editB='"+b.id+"';bkTab='new';render();scrollTo(0,0)")+(b.status=='Completed'?b3('violet','wallet','Expenses','expOpen('+i+')'):'')+'<select class="b3 c-slate" onchange="setSt('+i+',this.value)">'+['Confirmed','Completed','Cancelled'].map(function(s){return '<option'+(b.status==s?' selected':'')+'>'+s+'</option>'}).join('')+'</select><button class="b3 c-red" onclick="del(\'bookings\',\''+b.id+'\')">'+bi(BI.trash)+'<span>'+(armed=='bookings'+b.id?'Sure?':'Delete')+'</span></button>';
+return payHist(b)+arow('Customer',r1)+arow('Driver',r2)+arow('Payment',r3)+(cpId==b.id?cpForm(b):'')+arow('Trip',r4)}
+function grpCard(lb){var G=grpOf(lb),tf=0,ta=0;G.forEach(function(x){tf+=x.fare;ta+=x.adv});
+return '<div class="card" id="savedCard"><button class="btn s sm" style="float:right;margin:0" onclick="this.parentNode.remove();last=null">✕</button><h3>✅ '+G.length+' vehicles booked</h3><div class="mu">Grand total '+money(tf)+' · Advance '+money(ta)+' · Due '+money(tf-ta)+'</div>'+arow('Customer',b3('blue','receipt','Confirm','rcpOpen(\''+lb.id+'\')'))+G.map(function(x){var cc=car(x.carId)||{};return arow('Driver · '+esc(cc.reg||''),drvBtns3(bookingMsgs(x)))}).join('')+'</div>'}
+
+/* ---- Booking Receipt (JPG) ---- */
+var RF='system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif',RCP=null;
+function rrp(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fitF(c,t,wt,size,maxW,min){var s=size;while(s>min){c.font=wt+' '+s+'px '+RF;if(c.measureText(t).width<=maxW)break;s-=2}c.font=wt+' '+s+'px '+RF}
+function wrapT(c,t,maxW){var w=String(t).split(' '),L=[],cur='';w.forEach(function(x){var tt=cur?cur+' '+x:x;if(c.measureText(tt).width>maxW&&cur){L.push(cur);cur=x}else cur=tt});if(cur)L.push(cur);return L}
+function loadImg(src){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
+function recData(b){var G=grpOf(b),tf=0,ta=0,later=0;G.forEach(function(x){tf+=+x.fare||0;ta+=+x.adv||0;later+=sumBy(x.pays||[],function(p){return p.amt})});return{b:b,G:G,tf:tf,ta:ta,later:later,rc:ta+later,due:tf-ta-later,hi:lang('wl')}}
+function paintRcp(c,Ht,d,logo){var b=d.b,s=S(),L=function(e,h){return d.hi?h:e},W=1080,X=40,CW=1000,ref=String(d.G[0].id).slice(-5).toUpperCase();
+c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#eef2f9';c.fillRect(0,0,W,Ht);
+c.save();c.shadowColor='rgba(15,27,51,.2)';c.shadowBlur=36;c.shadowOffsetY=10;c.fillStyle='#fff';rrp(c,X,40,CW,Ht-80,46);c.fill();c.restore();
+c.save();rrp(c,X,40,CW,Ht-80,46);c.clip();var g=c.createLinearGradient(X,40,X+CW,340);g.addColorStop(0,'#0f172a');g.addColorStop(.6,'#1d4ed8');g.addColorStop(1,'#06b6d4');c.fillStyle=g;c.fillRect(X,40,CW,300);
+c.fillStyle='rgba(255,255,255,.08)';c.beginPath();c.arc(X+CW-60,60,150,0,7);c.fill();c.beginPath();c.arc(X+120,330,110,0,7);c.fill();c.restore();
+var cx=X+120,cy=150;c.fillStyle='rgba(255,255,255,.96)';c.beginPath();c.arc(cx,cy,68,0,7);c.fill();
+if(logo){c.save();c.beginPath();c.arc(cx,cy,62,0,7);c.clip();var k=Math.max(124/logo.width,124/logo.height);c.drawImage(logo,cx-logo.width*k/2,cy-logo.height*k/2,logo.width*k,logo.height*k);c.restore()}
+else{c.fillStyle='#1d4ed8';c.font='800 66px '+RF;c.textAlign='center';c.fillText((bn().trim()[0]||'T').toUpperCase(),cx,cy+23);c.textAlign='left'}
+var t0=X+215,mw=CW-215-40;fitF(c,bn(),'800',50,mw,28);c.fillStyle='#fff';c.fillText(bn(),t0,138);c.font='500 26px '+RF;c.fillStyle='rgba(255,255,255,.88)';var yy=184;
+if(s.addr){wrapT(c,s.addr,mw).slice(0,2).forEach(function(l){c.fillText(l,t0,yy);yy+=34})}
+var ct=[s.phone?L('Phone: ','फ़ोन: ')+s.phone:'',s.gst?'GSTIN: '+s.gst:''].filter(Boolean).join('    ');if(ct)c.fillText(ct,t0,yy+2);
+var py=300,pg=c.createLinearGradient(X+60,0,X+560,0);pg.addColorStop(0,'#f97316');pg.addColorStop(1,'#fb923c');
+c.save();c.shadowColor='rgba(249,115,22,.45)';c.shadowBlur=18;c.shadowOffsetY=6;c.fillStyle=pg;rrp(c,X+60,py,500,84,42);c.fill();c.restore();
+c.fillStyle='#fff';c.font='800 36px '+RF;c.textAlign='center';c.fillText(L('BOOKING RECEIPT','बुकिंग रसीद'),X+310,py+55);c.textAlign='left';
+c.fillStyle='#64748b';c.font='600 25px '+RF;c.fillText(L('Receipt No. #','रसीद नं. #')+ref,X+60,432);c.textAlign='right';c.fillText((b.bdate?L('Booked on ','बुकिंग: ')+dn(b.bdate)+(b.btime?' · '+t12(b.btime):''):''),X+CW-60,432);c.textAlign='left';
+c.fillStyle='#f1f5ff';rrp(c,X+40,466,CW-80,214,30);c.fill();
+c.fillStyle='#64748b';c.font='700 22px '+RF;c.fillText(L('FROM','कहाँ से'),X+80,516);c.textAlign='right';c.fillText(L('TO','कहाँ तक'),X+CW-80,516);c.textAlign='left';
+c.fillStyle='#e11d48';fitF(c,b.from,'800',54,340,26);c.fillText(b.from,X+80,588);c.textAlign='right';fitF(c,b.to,'800',54,340,26);c.fillText(b.to,X+CW-80,588);c.textAlign='left';
+c.strokeStyle='#94a3b8';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(X+CW/2-48,564);c.lineTo(X+CW/2+40,564);c.moveTo(X+CW/2+22,546);c.lineTo(X+CW/2+42,564);c.lineTo(X+CW/2+22,582);c.stroke();
+var kt=(b.km||0)+L(' km',' किमी');c.font='700 26px '+RF;var kw=c.measureText(kt).width+50;c.fillStyle='#fff';rrp(c,X+CW/2-kw/2,614,kw,46,23);c.fill();c.strokeStyle='#cbd5e1';c.lineWidth=2;c.stroke();c.fillStyle='#334155';c.textAlign='center';c.fillText(kt,X+CW/2,647);c.textAlign='left';
+var y=722;c.fillStyle='#64748b';c.font='700 22px '+RF;c.fillText(d.G.length>1?L('VEHICLES','गाड़ियाँ'):L('VEHICLE','गाड़ी'),X+60,y);
+d.G.forEach(function(x,i){var cc=car(x.carId)||{},nm=(d.G.length>1?(i+1)+'. ':'')+(cc.model||'-');c.fillStyle='#0f172a';fitF(c,nm,'800',40,CW-160,24);c.fillText(nm,X+60,y+46);y+=56});y+=34;
+function tbox(x,lab,date,time){c.fillStyle='#fff7ed';rrp(c,x,y,430,152,26);c.fill();c.strokeStyle='#fdba74';c.lineWidth=3;c.stroke();c.fillStyle='#c2410c';c.font='700 22px '+RF;c.fillText(lab,x+28,y+42);c.fillStyle='#ea580c';fitF(c,date,'800',44,380,26);c.fillText(date,x+28,y+92);c.fillStyle='#f97316';c.font='700 32px '+RF;c.fillText(time,x+28,y+134)}
+tbox(X+60,L('PICKUP','पिकअप'),dn(b.date),t12(b.time)||'-');var hasR=b.rdate||b.rtime;tbox(X+510,L('RETURN','वापसी'),hasR?dn(b.rdate||b.date):'-',hasR?(t12(b.rtime)||''):'');y+=152+38;
+c.fillStyle='#f8fafc';rrp(c,X+60,y,CW-120,142,26);c.fill();c.fillStyle='#64748b';c.font='700 22px '+RF;c.fillText(L('CUSTOMER','ग्राहक'),X+90,y+42);c.fillStyle='#0f172a';fitF(c,b.cust,'800',42,CW-200,24);c.fillText(b.cust,X+90,y+92);c.fillStyle='#475569';c.font='600 28px '+RF;c.fillText(b.mob,X+90,y+128);y+=142+44;
+c.fillStyle='#0f172a';c.font='800 32px '+RF;c.fillText(L('Payment details','भुगतान विवरण'),X+60,y);y+=18;
+function row(lab,val,bold,col){c.fillStyle=bold?'#0f172a':'#475569';c.font=(bold?'700':'500')+' 30px '+RF;c.textAlign='left';c.fillText(lab,X+60,y+40);c.textAlign='right';c.fillStyle=col||'#0f172a';c.font='700 32px '+RF;c.fillText(val,X+CW-60,y+40);c.textAlign='left';y+=62;c.strokeStyle='#e2e8f0';c.lineWidth=2;c.setLineDash([8,8]);c.beginPath();c.moveTo(X+60,y-9);c.lineTo(X+CW-60,y-9);c.stroke();c.setLineDash([])}
+if(d.G.length>1)d.G.forEach(function(x){row(L('Fare – ','किराया – ')+((car(x.carId)||{}).model||'-'),money(x.fare))});
+row(d.G.length>1?L('Grand total','कुल योग'):L('Fare','किराया'),money(d.tf),true);row(L('Advance received','एडवांस प्राप्त'),money(d.ta),false,'#059669');if(d.later>0)row(L('Payments received later','बाद में प्राप्त'),money(d.later),false,'#059669');
+y+=12;var paid=d.due<=0.5;c.fillStyle=paid?'#ecfdf5':'#fff1f2';rrp(c,X+60,y,CW-120,124,28);c.fill();c.strokeStyle=paid?'#6ee7b7':'#fda4af';c.lineWidth=3;c.stroke();
+c.fillStyle=paid?'#047857':'#be123c';c.font='700 28px '+RF;c.fillText(paid?L('PAID IN FULL','पूरा भुगतान'):L('BALANCE DUE','बकाया राशि'),X+92,y+54);c.textAlign='right';c.font='800 56px '+RF;c.fillText(money(paid?d.rc:d.due),X+CW-92,y+90);c.textAlign='left';y+=124+36;
+if(b.xkm||(b.xkm===undefined&&+b.free>0)){var rate=(car(b.carId)||{}).rate,note=L('Extra KM: fare is for '+b.km+' km'+(+b.free?' (+'+b.free+' km free)':'')+'. Additional charges apply beyond '+lim(b)+' km'+(rate?' at ₹'+rate+' per km':'')+'.','अतिरिक्त किमी: यह किराया '+b.km+' किमी के लिए है'+(+b.free?' (+'+b.free+' किमी मुफ़्त)':'')+'। '+lim(b)+' किमी से अधिक चलने पर अतिरिक्त शुल्क लगेगा'+(rate?' (₹'+rate+' प्रति किमी)':'')+'।');
+ c.font='500 24px '+RF;var NL=wrapT(c,note,CW-170);c.fillStyle='#f8fafc';rrp(c,X+60,y,CW-120,NL.length*34+40,22);c.fill();c.fillStyle='#64748b';NL.forEach(function(l,i){c.fillText(l,X+90,y+42+i*34)});y+=NL.length*34+40+30}
+c.textAlign='center';c.fillStyle='#1d4ed8';fitF(c,s.footer||L('Thank you for booking with us!','हमारे साथ बुकिंग करने के लिए धन्यवाद!'),'700',32,CW-140,22);c.fillText(s.footer||L('Thank you for booking with us!','हमारे साथ बुकिंग करने के लिए धन्यवाद!'),X+CW/2,y+30);y+=62;
+c.fillStyle='#94a3b8';c.font='500 23px '+RF;wrapT(c,L('Vehicle and driver details will be shared with you one day before your trip.','आपकी यात्रा से एक दिन पहले गाड़ी और ड्राइवर का विवरण भेज दिया जाएगा।'),CW-200).forEach(function(l){c.fillText(l,X+CW/2,y);y+=32});c.textAlign='left';return y+34}
+async function makeReceipt(b){var d=recData(b),lg=S().logo&&String(S().logo).indexOf('data:image/')==0?await loadImg(S().logo):null,sc=document.createElement('canvas');sc.width=1080;sc.height=3400;var yE=paintRcp(sc.getContext('2d'),3400,d,lg),Ht=Math.ceil(yE)+40,cv=document.createElement('canvas');cv.width=1080;cv.height=Ht;paintRcp(cv.getContext('2d'),Ht,d,lg);
+return new Promise(function(res,rej){cv.toBlob(function(bl){bl?res(bl):rej(new Error('Could not create the image'))},'image/jpeg',.92)})}
+function rcpCaption(b){var t='*'+bn()+'*\nHello '+b.cust+', please find your booking receipt attached.'+sg();return lang('wl')?hiMsg(t):t}
+async function rcpOpen(id){var b=fb(id);try{var blob=await makeReceipt(b),name='Booking-Receipt-'+String(grpOf(b)[0].id).slice(-5).toUpperCase()+'.jpg';RCP={b:b,blob:blob,file:new File([blob],name,{type:'image/jpeg'}),url:URL.createObjectURL(blob),name:name};showRcp()}catch(e){alert('Could not create the receipt: '+((e&&e.message)||e))}}
+function closeRcp(){var m=document.getElementById('rcp');if(m)m.remove()}
+function showRcp(){closeRcp();var m=document.createElement('div');m.id='rcp';m.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(2,8,23,.75);overflow:auto;padding:14px';
+m.innerHTML='<div style="max-width:520px;margin:0 auto"><img src="'+RCP.url+'" alt="Booking Receipt" style="width:100%;border-radius:18px;display:block;box-shadow:0 12px 40px rgba(0,0,0,.45)"><div class="card" style="margin:14px 0"><button class="btn" style="width:100%;margin:0 0 10px" onclick="rcpShare()">📤 Send on WhatsApp</button><div class="row"><button class="btn s" style="margin:0" onclick="rcpSave()">⬇ Download JPG</button><button class="btn s" style="margin:0" onclick="closeRcp()">Close</button></div><div class="mu" style="margin-top:10px">Tap Send on WhatsApp, then choose WhatsApp and the customer. If sharing is not available, the image is saved and the customer’s chat opens: attach the saved image there. <a style="color:var(--pr)" target="_blank" rel="noopener" href="'+bookingMsgs(RCP.b).c+'">Send as a text message instead</a></div></div></div>';
+document.body.appendChild(m);if(lang('lang'))trDom(m)}
+async function rcpSave(){var r=RCP;if(!r)return;try{if(window.claude&&claude.use){var d=await claude.use('downloads');if(d){await d.save({filename:r.name,data:r.blob});alert('Receipt saved');return}}}catch(e){}var a=document.createElement('a');a.href=r.url;a.download=r.name;document.body.appendChild(a);a.click();a.remove();alert('Receipt saved to your downloads')}
+async function rcpShare(){var r=RCP;if(!r)return;try{if(navigator.canShare&&navigator.canShare({files:[r.file]})){await navigator.share({files:[r.file],title:'Booking Receipt',text:rcpCaption(r.b)});return}}catch(e){if(e&&e.name=='AbortError')return}
+await rcpSave();go2(wa(r.b.mob,rcpCaption(r.b)))}
+HM.push([', please find your booking receipt attached.',', आपकी बुकिंग रसीद संलग्न है।']);HM.sort(function(a,b){return b[0].length-a[0].length});
+(function(){var X='Download JPG||JPG डाउनलोड करें\nSend as a text message instead||इसके बजाय टेक्स्ट संदेश भेजें\nReceipt saved||रसीद सेव हो गई\nReceipt saved to your downloads||रसीद डाउनलोड में सेव हो गई\nTap Send on WhatsApp, then choose WhatsApp and the customer.||WhatsApp पर भेजें दबाएँ, फिर WhatsApp और ग्राहक चुनें।\nSend booking confirmation||बुकिंग कन्फर्मेशन भेजें'.split('\n');X.forEach(function(l){UI_SUB.push(l.split('||'))});UI_SUB.sort(function(a,b){return b[0].length-a[0].length});
+var E={'Confirm':'कन्फर्म','Details':'विवरण','Trip info':'ट्रिप जानकारी','Trip + fare':'ट्रिप + किराया','Collect':'वसूली','Reminder':'रिमाइंडर','Complete':'पूरी करें','Expenses':'खर्च','Sure?':'पक्का?'};Object.keys(E).forEach(function(k){UI_EX[k]=E[k]})})();
+render();
+</script>
 <div id="gate" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0f172a;color:#fff;font:16px system-ui">Loading…</div>
-<script type="module" src="auth-layer.js?v=9"></script>
+<script type="module" src="auth-layer.js?v=10"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
